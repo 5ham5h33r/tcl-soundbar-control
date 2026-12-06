@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#eeeff1" />
+    <meta name="theme-color" content="#f3f3f3" />
     <meta name="description" content="A compact Bluetooth remote for the TCL S55H soundbar." />
     <title>TCL S55H · Soundbar control</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/layout.js"></script>
     <script type="module" src="/app.js"></script>
+    <script type="module" src="/selection.js"></script>
   </head>
   <body>
     <!-- Lucide 1.88.0 icons, ISC/MIT notices: /ICONS-LICENSE.txt. Optical connector is original. -->
@@ -347,6 +348,7 @@
           <svg aria-hidden="true"><use href="#i-scan" /></svg><span>Choose soundbar</span>
         </button>
       </div>
+      <p id="layout-feedback" class="layout-feedback" role="status" hidden></p>
       <main>
         <section id="dashboard-view" aria-label="Soundbar controls">
           <div class="control-surface">
@@ -470,7 +472,16 @@
                       disabled
                     />
                   </div>
-                  <span class="scale-end">+6</span><output id="bass-value" for="bass">--</output>
+                  <span class="scale-end">+6</span><output id="bass-value" for="bass">--</output
+                  ><button
+                    class="tone-reset"
+                    data-reset="bass"
+                    aria-label="Reset bass to 0"
+                    title="Reset bass to 0"
+                    disabled
+                  >
+                    <svg aria-hidden="true"><use href="#i-refresh" /></svg><span>0</span>
+                  </button>
                 </div>
                 <div class="tone-row">
                   <label for="treble" class="tone-label" title="High frequencies"
@@ -488,7 +499,16 @@
                       disabled
                     />
                   </div>
-                  <span class="scale-end">+6</span><output id="treble-value" for="treble">--</output>
+                  <span class="scale-end">+6</span><output id="treble-value" for="treble">--</output
+                  ><button
+                    class="tone-reset"
+                    data-reset="treble"
+                    aria-label="Reset treble to 0"
+                    title="Reset treble to 0"
+                    disabled
+                  >
+                    <svg aria-hidden="true"><use href="#i-refresh" /></svg><span>0</span>
+                  </button>
                 </div>
               </section>
               <section class="setting-section effects-section" aria-labelledby="effects-heading">
@@ -714,8 +734,8 @@
           </button>
         </div>
         <div class="appearance-tools">
-          <button id="demo">
-            <svg aria-hidden="true"><use href="#i-preview" /></svg><span>Preview controls</span>
+          <button id="demo" title="Try simulated controls without connecting to a soundbar">
+            <svg aria-hidden="true"><use href="#i-preview" /></svg><span>Try demo</span>
           </button>
           <label class="appearance-picker" for="appearance">
             <svg aria-hidden="true"><use href="#i-appearance" /></svg>
@@ -790,6 +810,10 @@
           <svg aria-hidden="true"><use href="#i-close" /></svg>
         </button>
       </div>
+      <p>
+        Try demo lets you explore the controls without a soundbar. All demo changes are simulated and never
+        sent over Bluetooth.
+      </p>
       <p id="native-help" hidden>
         Turn on Windows Bluetooth and your soundbar, then select Choose soundbar and pick
         <code>tcl_...S55H...</code>. Automatic reconnection is optional in device details. If Windows keeps

@@ -23,8 +23,8 @@ test.beforeEach(async ({ page }) => {
 
 async function preview(page) {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Preview controls', exact: true }).click();
-  await expect(page.locator('#status-text')).toHaveText('Preview mode');
+  await page.getByRole('button', { name: 'Try demo', exact: true }).click();
+  await expect(page.locator('#status-text')).toHaveText('Demo mode');
 }
 
 async function density(page, compact) {
@@ -110,7 +110,7 @@ test('density and view changes preserve the same preview source, volume, and eff
     await expect(page.locator('#volume-value')).toHaveText('31');
     await openSoundSettings(page);
     await expect(page.getByRole('switch', { name: 'Night mode', exact: true })).toBeChecked();
-    await expect(page.locator('#status-text')).toHaveText('Preview mode');
+    await expect(page.locator('#status-text')).toHaveText('Demo mode');
     if (await page.locator('#sound-dialog').evaluate((el) => el.open))
       await page.getByRole('button', { name: 'Close sound settings', exact: true }).click();
   }
@@ -144,9 +144,9 @@ test('Auto fits target windows and Compact uses a readable phone layout without 
             expect(
               await page.locator('.app-shell').evaluate((el) => el.getBoundingClientRect().width),
             ).toBeLessThanOrEqual(430);
-            await page.getByRole('button', { name: 'Exit preview', exact: true }).scrollIntoViewIfNeeded();
+            await page.getByRole('button', { name: 'Exit demo', exact: true }).scrollIntoViewIfNeeded();
           }
-          await expect(page.getByRole('button', { name: 'Exit preview', exact: true })).toBeInViewport();
+          await expect(page.getByRole('button', { name: 'Exit demo', exact: true })).toBeInViewport();
           if (view === 'Controls')
             await expect(
               page.getByRole('button', {

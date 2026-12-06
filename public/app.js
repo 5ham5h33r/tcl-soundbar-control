@@ -1,3 +1,4 @@
+import { desktopInfo } from './host.js';
 import { RememberedSoundbar } from './remembered.js';
 import { PreviewSoundbar } from './demo.js';
 import { SOURCES, MODES, SETTINGS } from './protocol.js';
@@ -89,13 +90,20 @@ function message(text, kind = '') {
   if ($('#message').textContent === text && $('#message').className === 'message ' + kind) return;
   $('#message').textContent = text;
   $('#message').className = 'message ' + kind;
+  // A confirmation timeout can clear pending after setting its message.
+  queueMicrotask(() => {
+    if (!pending || preview)
+      $$('button[aria-busy="true"], input[aria-busy="true"]').forEach((control) =>
+        control.setAttribute('aria-busy', 'false'),
+      );
+  });
   $$('.feedback-inline, .dialog-feedback').forEach((output) => {
     output.textContent = text;
     output.dataset.kind = kind;
   });
 }
 function previewMessage() {
-  message('Preview mode. Changes are simulated.', 'preview');
+  message('Demo only. No soundbar commands are sent.', 'preview');
 }
 function setView(view) {
   view = view === 'remote' ? 'remote' : 'controls';
@@ -115,7 +123,7 @@ function render() {
   const state = remote.state;
   const connected = remote.status === 'connected';
   const connecting = ['connecting', 'identifying', 'scanning'].includes(remote.status);
-  const enabled = connected && !busy;
+  const enabled = connected; // Determine availability before applying the temporary write lock.
   $('#native-options').hidden = !hardware.remembers;
   $('#web-help').hidden = hardware.remembers;
   $('#web-picker-help').hidden = hardware.remembers;
@@ -127,7 +135,7 @@ function render() {
     $('#auto-reconnect').disabled = busy;
   }
   $('#status-text').textContent = preview
-    ? 'Preview mode'
+    ? 'Demo mode'
     : connected
       ? 'Connected'
       : connecting
@@ -150,7 +158,8 @@ function render() {
         : hardware.auto && hardware.info?.rememberedName
           ? 'Reconnect'
           : 'Connect soundbar';
-  $('#demo span').textContent = preview ? 'Exit preview' : 'Preview controls';
+  $('#demo span').textContent = preview ? 'Exit demo' : 'Try demo';
+  $('#demo').hidden = !preview && remote.status !== 'disconnected';
   $('#demo').disabled = busy || (!preview && !['disconnected'].includes(remote.status));
   $('#footer-mode').textContent = preview ? 'Preview · Simulated controls' : 'Local Bluetooth control';
   document.body.classList.toggle('is-preview', preview);
@@ -158,7 +167,7 @@ function render() {
   $('.control-surface').setAttribute('aria-busy', String(busy && connected));
 
   $$(
-    '[data-setting], [data-control], [data-source], [data-eq], [data-toggle], [data-profile], [data-cycle], [data-remote-step], #refresh, #pairing',
+    '[data-setting], [data-control], [data-source], [data-eq], [data-toggle], [data-profile], [data-cycle], [data-remote-step], [data-reset], #refresh, #pairing',
   ).forEach((element) => {
     element.disabled = !enabled;
   });
@@ -210,6 +219,10 @@ function render() {
         element.setAttribute('aria-label', state.mute === 1 ? 'Unmute' : 'Mute');
     }
     element.disabled = !enabled || !known;
+  });
+  $$('[data-reset]').forEach((button) => {
+    const value = state[button.dataset.reset];
+    button.disabled = !connected || !Number.isFinite(value) || value === 0;
   });
   $('#mute span').textContent = state.mute === 1 ? 'Unmute' : 'Mute';
   const activeSource = SOURCES.find((source) => source.id === state.source);
@@ -283,6 +296,27 @@ function render() {
     (adjustedValue === undefined
       ? '--'
       : (adjustment !== 'volume' && adjustedValue > 0 ? '+' : '') + adjustedValue);
+  $$(
+    '[data-setting], [data-control], [data-source], [data-eq], [data-toggle], [data-profile], [data-cycle], [data-remote-step], [data-reset], #refresh, #pairing',
+  ).forEach((element) => {
+    const locked = connected && busy && !element.disabled;
+    element.classList.toggle('write-locked', locked);
+    if (locked) element.setAttribute('aria-disabled', 'true');
+    else element.removeAttribute('aria-disabled');
+    const requested =
+      !preview &&
+      pending &&
+      ((element.dataset.source !== undefined &&
+        pending.key === 'source' &&
+        Number(element.dataset.source) === pending.value) ||
+        (element.dataset.eq !== undefined &&
+          pending.key === 'eq' &&
+          Number(element.dataset.eq) === pending.value) ||
+        element.dataset.setting === pending.key ||
+        element.dataset.toggle === pending.key ||
+        element.dataset.reset === pending.key);
+    element.setAttribute('aria-busy', String(Boolean(requested)));
+  });
   $('#firmware').textContent = state.version ?? '--';
   $('#last-report').textContent = remote.lastReport
     ? new Date(remote.lastReport).toLocaleTimeString()
@@ -420,6 +454,40 @@ async function connectSoundbar(forcePicker = false) {
     }
   }
 }
+// Temporary write locks preserve focus and appearance. Permanent unavailability
+// still uses native disabled controls; Bluetooth command serialization is unchanged.
+for (const type of ['pointerdown', 'click', 'keydown', 'input', 'change']) {
+  document.addEventListener(
+    type,
+    (event) => {
+      const control = event.target.closest?.('.write-locked');
+      if (!control) return;
+      if (
+        type === 'keydown' &&
+        ![
+          'Enter',
+          ' ',
+          'ArrowLeft',
+          'ArrowRight',
+          'ArrowUp',
+          'ArrowDown',
+          'PageUp',
+          'PageDown',
+          'Home',
+          'End',
+        ].includes(event.key)
+      )
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if ((type === 'input' || type === 'change') && control.dataset.setting) {
+        control.value = remote.state[control.dataset.setting] ?? 0;
+        render();
+      }
+    },
+    { capture: true },
+  );
+}
 $('#connect').addEventListener('click', () => connectSoundbar());
 $('#choose-soundbar').addEventListener('click', () => connectSoundbar(true));
 $$('button[data-view]').forEach((button) =>
@@ -450,6 +518,9 @@ $('#demo').addEventListener('click', () => {
   }
   render();
 });
+$$('[data-reset]').forEach((button) =>
+  button.addEventListener('click', () => change(button.dataset.reset, 0, labels[button.dataset.reset])),
+);
 $$('[data-source]').forEach((button) =>
   button.addEventListener('click', () =>
     change(
@@ -576,7 +647,7 @@ $('#forget-device').addEventListener('click', async () => {
 async function initialize() {
   const ticket = connectionTicket;
   try {
-    const info = await fetch('/app-info.json').then((response) => (response.ok ? response.json() : null));
+    const info = await desktopInfo;
     if (info?.browserApp) {
       let failures = 0;
       hostTimer = setInterval(async () => {

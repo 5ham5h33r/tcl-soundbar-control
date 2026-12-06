@@ -48,3 +48,13 @@ Applied the additional user-requested Snyk reference and its linked UI/UX Pro Ma
 The current input and sound-mode names now have matching state-driven icons. Compact is a 430px-wide phone presentation selected explicitly, with sound settings in a dialog. Auto preserves the no-scroll acceptance windows; Compact permits vertical scrolling in short windows. Profiles, input choices, and explanations use native dialogs with focus restoration, and status feedback remains visible inside control dialogs. The Bluetooth transport, protocol, remembered-device code, and command-handling tail of app.js remain byte-for-byte unchanged.
 
 Lucide 1.88.0 selected SVGs are bundled locally with ISC/MIT notices. The connector-specific optical and handset outline glyphs are original. No decorative meter, animation, downloaded font, or new runtime framework was introduced.
+
+## Window and interaction follow-up (0.6.0)
+
+The user's screenshots exposed a generic button-hover fill leaking onto the switch's larger hit area. Hover/focus now follow only the visible track. One shared indicator slides between segmented choices instead of leaving independent selection/highlight boxes. Mode changes remain report-driven and reduced motion removes the transition.
+
+The user requested Windows Settings colors, superseding the earlier amber readout and per-input LED hues. Neutral #202020/#2b2b2b dark surfaces, a light counterpart, and blue accents now define the palette. The physical handset retains its material reference. [Microsoft's color guidance](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/color) informed this interpretation; the app does not read a custom OS accent color.
+
+Compact previously narrowed only the page, leaving a wide browser app window. A separate, constrained native window bridge now resizes that window and restores the saved placement, without navigation or Bluetooth changes. Monitor scaling, taskbar bounds, request-origin/token validation, rejected payloads, and actual native resizing/restoration are checked.
+
+Targeted UI/UX Pro Max searches for toggle-hover and loading feedback recommended subtle component feedback and preserving layout/focus without flashing for quick work. Temporary locks now preserve focus and brightness, pending settings expose accessible busy state, and confirmed-state selections remain unchanged until a report. Each tone has an explicit reset-to-0 shortcut. Try demo explains simulation and disappears during a real connection.

@@ -78,6 +78,7 @@ export async function mockBluetooth(
             setTimeout(report, 20);
             return;
           }
+          if (window.testPendingWrite) await window.testPendingWrite;
           if (commands[cmd]) state[commands[cmd]] = bytes[11] > 127 ? bytes[11] - 256 : bytes[11];
           else if (cmd === 6) state.power = state.power ? 0 : 1;
           else if (cmd === 11) state.volume++;

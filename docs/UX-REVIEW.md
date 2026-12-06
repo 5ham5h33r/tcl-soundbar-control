@@ -99,3 +99,11 @@ The old porcelain/copper palette description above records the earlier pass. DES
 3. Edge cases: opening a settings panel sends no commands; changing density preserves the connection and reported values; resizing returns the same controls to their desktop location and restores keyboard focus. Pending or unconfirmed writes remain visible in the active control dialog.
 4. Familiarity: icon-plus-label navigation, larger transport controls, neutral-center tone sliders, and native focused settings panels provide familiar audio interactions. The physical handset is retained.
 5. Low context/offline: all selected vector icons and fonts are local. Empty profiles explain setup in TCL Home. Short Compact windows scroll naturally rather than shrinking controls. Test the actual small-window experience; a zero scanner score is not a design-quality verdict.
+
+## Windows interaction follow-up (0.6.0)
+
+1. Drop-off: Compact now changes the actual app window, switches restore its previous size, and tone resets avoid fiddling with a slider to find zero. Try demo is named and explained as simulation.
+2. Assumptions: narrowing the page did not meet the user's expectation of a smaller window. Browser tabs cannot offer the same native window control, so that distinction is explicit.
+3. Edge cases: delayed writes preserve contrast and keyboard focus; unsuccessful window sizing reports the problem while keeping the page usable; saved placement survives launcher restarts and Compact stays within the current monitor's work area.
+4. Familiarity: Windows Settings supplies the neutral palette and blue state accent. Segmented selections glide; switch hover stays on its track. Physical Remote, Light/Dark/System, visible names, and confirmed values remain available.
+5. Low context/offline: Reset controls say which tone returns to zero, Demo never controls hardware, and window resizing needs no network. The connection/command transport remains unchanged.

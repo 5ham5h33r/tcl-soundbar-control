@@ -5,6 +5,7 @@ import hashlib
 import json
 import mimetypes
 import os
+import secrets
 from pathlib import Path
 import subprocess
 import sys
@@ -13,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 APP_ID = "tcl-s55h-control"
 PUBLIC = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "public"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -23,7 +24,9 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port):
+    def __init__(self, port, window_layout=None):
+        self.window_layout = window_layout
+        self.window_token = secrets.token_urlsafe(32)
         super().__init__(("127.0.0.1", port), Handler)
 
 
@@ -54,7 +57,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         path = unquote(urlsplit(self.path).path)
         if path == "/app-info.json":
-            self.send(200, dict(appId=APP_ID, browserApp=True, version=VERSION))
+            self.send(200, dict(appId=APP_ID, browserApp=True, version=VERSION,
+                                windowControls=bool(self.server.window_layout),
+                                windowToken=self.server.window_token if self.server.window_layout else None))
             return
         file = (PUBLIC / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
         if not file.is_relative_to(PUBLIC.resolve()) or "\\" in path:
@@ -68,7 +73,32 @@ class Handler(BaseHTTPRequestHandler):
     do_HEAD = do_GET
 
     def do_POST(self):
-        self.send(405, dict(error="This launcher only serves local app files."))
+        if self.path != "/window-layout":
+            self.send(405, dict(error="This launcher has no soundbar control API."))
+            return
+        host = self.headers.get("Host")
+        if (host not in ("127.0.0.1:" + str(self.server.server_port), "localhost:" + str(self.server.server_port))
+                or self.headers.get("Origin") != "http://" + host
+                or not secrets.compare_digest(self.headers.get("X-App-Token", "").encode(), self.server.window_token.encode())):
+            self.send(403, dict(error="Local app request required."))
+            return
+        if not self.server.window_layout:
+            self.send(501, dict(error="Window sizing is unavailable."))
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if not 0 < length <= 128 or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
+                raise ValueError()
+            body = json.loads(self.rfile.read(length))
+            if not isinstance(body, dict) or set(body) != {"mode"} or body["mode"] not in ("compact", "auto"):
+                raise ValueError()
+        except (ValueError, TypeError):
+            self.send(400, dict(error="Choose compact or auto window layout."))
+            return
+        try:
+            self.send(200, self.server.window_layout(body["mode"]))
+        except (RuntimeError, OSError) as error:
+            self.send(409, dict(error=str(error)))
 
 
 def browser_command(port, data_dir):
@@ -122,7 +152,7 @@ def _browser_process_alive(pid, executable=None):
         kernel.CloseHandle(handle)
 
 
-def _focus_browser_window(pid):
+def _find_browser_window(pid):
     if os.name != "nt":
         return False
     from ctypes import wintypes
@@ -150,11 +180,21 @@ def _focus_browser_window(pid):
         return True
 
     user.EnumWindows(visit, 0)
-    if not matches:
+    return matches[0] if matches else None
+
+
+def _focus_browser_window(pid):
+    window = _find_browser_window(pid)
+    if not window:
         return False
-    if user.IsIconic(matches[0]):
-        user.ShowWindowAsync(matches[0], 9)
-    user.SetForegroundWindow(matches[0])
+    from ctypes import wintypes
+    user = ctypes.WinDLL("user32", use_last_error=True)
+    user.IsIconic.argtypes = [wintypes.HWND]
+    user.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+    user.SetForegroundWindow.argtypes = [wintypes.HWND]
+    if user.IsIconic(window):
+        user.ShowWindowAsync(window, 9)
+    user.SetForegroundWindow(window)
     return True
 
 
@@ -192,9 +232,9 @@ def icon_image():
     from PIL import Image, ImageDraw
     image = Image.new("RGBA", (64, 64))
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((1, 1, 62, 62), radius=15, fill="#171b20")
+    draw.rounded_rectangle((1, 1, 62, 62), radius=15, fill="#202020")
     for x, height in ((16, 12), (24, 24), (32, 38), (40, 24), (48, 12)):
-        draw.rounded_rectangle((x-2, 32-height//2, x+2, 32+height//2), radius=2, fill="#f0b183")
+        draw.rounded_rectangle((x-2, 32-height//2, x+2, 32+height//2), radius=2, fill="#60cdff")
     return image
 
 
@@ -233,7 +273,11 @@ def main():
             pass
         for port in dict.fromkeys([preferred, *range(args.port, args.port + 10)]):
             try:
-                server = Server(port)
+                from desktop.windowing import WindowLayout
+                def find_app_window():
+                    pid = _read_instance(args.data_dir).get("browserPid")
+                    return _find_browser_window(pid) if _browser_process_alive(pid) else None
+                server = Server(port, WindowLayout(args.data_dir, find_app_window))
                 break
             except OSError:
                 continue
