@@ -8,6 +8,7 @@ const hardware = new RememberedSoundbar();
 let remote = hardware;
 let preview = false;
 let busy = true;
+let connectionTicket = 0;
 let noticeTimer = null;
 let hostTimer = null;
 let hostStopped = false;
@@ -15,10 +16,10 @@ let pending = null;
 let adjustment = 'volume';
 const labels = { volume: 'Volume', bass: 'Bass', treble: 'Treble' };
 const effects = [
-  { key: 'night', label: 'Night mode' },
-  { key: 'surround', label: 'Surround Enhance' },
-  { key: 'dialogue', label: 'Dialogue Enhance' },
-  { key: 'dts', label: 'DTS Virtual:X' },
+  { key: 'night', label: 'Night mode', detail: 'Evening listening' },
+  { key: 'surround', label: 'Surround Enhance', detail: 'Spatial effect' },
+  { key: 'dialogue', label: 'Dialogue Enhance', detail: 'Spoken audio' },
+  { key: 'dts', label: 'DTS Virtual:X', detail: 'Virtual surround' },
 ];
 const icon = (name) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
 
@@ -29,11 +30,11 @@ $$('[data-source-list]').forEach((list) => {
       source.id +
       '" aria-pressed="false" disabled>' +
       icon(source.icon).replace('<svg ', '<svg class="source-icon" ') +
-      '<strong>' +
+      '<span class="source-copy"><strong>' +
       source.name +
-      '</strong><small class="sr-only">' +
+      '</strong> <small class="source-detail">' +
       source.detail +
-      '</small></button>',
+      '</small></span></button>',
   ).join('');
 });
 $$('[data-mode-list]').forEach((list) => {
@@ -42,17 +43,27 @@ $$('[data-mode-list]').forEach((list) => {
       '<button class="mode-button" data-eq="' +
       mode.id +
       '" aria-pressed="false" disabled>' +
+      icon('mode-' + mode.name.toLowerCase()) +
+      '<span>' +
       mode.name +
-      '</button>',
+      '</span></button>',
   ).join('');
 });
 $('#effects').innerHTML = effects
   .map(
     (effect) =>
-      '<div class="effect-row"><strong>' +
+      '<div class="effect-row"><span class="effect-label">' +
+      icon('effect-' + effect.key) +
+      '<span class="effect-copy"><strong>' +
       effect.label +
-      '</strong><button class="switch" role="switch" aria-checked="false" aria-label="' +
+      '</strong><small id="effect-detail-' +
+      effect.key +
+      '">' +
+      effect.detail +
+      '</small></span></span><button class="switch" role="switch" aria-checked="false" aria-label="' +
       effect.label +
+      '" aria-describedby="effect-detail-' +
+      effect.key +
       '" data-toggle="' +
       effect.key +
       '" data-unknown="true" disabled></button></div>',
@@ -122,7 +133,8 @@ function render() {
           ? 'Reconnecting...'
           : 'Not connected';
   $('#connection-status').className = 'status-pill ' + (preview ? 'preview' : connected ? 'connected' : '');
-  $('#connect').disabled = busy || connecting || hardware.restoring || hostStopped;
+  $('#connect').disabled = busy || connecting || hardware.restoring || hostStopped || hardware.pickerOpen;
+  $('#choose-soundbar').disabled = hostStopped || hardware.pickerOpen;
   $('#connect').classList.toggle('disconnect', connected && !preview);
   $('#connect span').textContent = preview
     ? 'Connect real soundbar'
@@ -130,7 +142,7 @@ function render() {
       ? 'Disconnect'
       : connecting || hardware.restoring
         ? 'Connecting...'
-        : hardware.info?.rememberedName
+        : hardware.auto && hardware.info?.rememberedName
           ? 'Reconnect'
           : 'Connect soundbar';
   $('#demo').textContent = preview ? 'Exit preview' : 'Preview controls';
@@ -247,12 +259,15 @@ function render() {
     : 'No activity yet.';
 }
 function bindRemote(instance) {
+  instance.addEventListener('picker', () => {
+    if (remote === instance) render();
+  });
   instance.addEventListener('status', () => {
     if (remote !== instance) return;
     if (remote.status === 'disconnected') {
       clearTimeout(noticeTimer);
       pending = null;
-      message('Disconnected. Connect again to control your soundbar.');
+      if (!busy) message('Disconnected. Use Choose soundbar to connect.');
     }
     if (instance.remembers && instance.status === 'connected')
       message('Connected to your saved soundbar. Values follow live device reports.');
@@ -275,12 +290,14 @@ bindRemote(hardware);
 async function act(operation, { key, value, label = 'Command' } = {}) {
   if (busy || remote.status !== 'connected') return;
   clearTimeout(noticeTimer);
+  const ticket = connectionTicket;
   busy = true;
   pending = key ? { key, value, label } : null;
   message(preview ? 'Updating preview...' : 'Sending ' + label.toLowerCase() + '...');
   render();
   try {
     await operation();
+    if (ticket !== connectionTicket) return;
     if (preview) previewMessage();
     else if (pending || !key) {
       message(label + ' sent. Waiting for the soundbar to report its state.');
@@ -296,11 +313,14 @@ async function act(operation, { key, value, label = 'Command' } = {}) {
       }, 4500);
     }
   } catch (error) {
+    if (ticket !== connectionTicket) return;
     pending = null;
     message(error.message, 'error');
   } finally {
-    busy = false;
-    render();
+    if (ticket === connectionTicket) {
+      busy = false;
+      render();
+    }
   }
 }
 function change(key, value, label) {
@@ -311,39 +331,36 @@ function runControl(name, label) {
   const value = key && remote.state[key] !== undefined ? (remote.state[key] === 1 ? 0 : 1) : undefined;
   return act(() => remote.control(name), { key: value === undefined ? undefined : key, value, label });
 }
-$('#connect').addEventListener('click', async () => {
+async function connectSoundbar(forcePicker = false) {
+  const ticket = ++connectionTicket;
+  clearTimeout(noticeTimer);
+  pending = null;
   if (preview) {
     remote.disconnect();
     remote = hardware;
     preview = false;
+  } else if (hardware.status === 'connected' && !forcePicker) {
+    hardware.disconnect();
+    busy = false;
     render();
-  } else if (hardware.status === 'connected') {
-    busy = true;
-    render();
-    try {
-      await hardware.disconnect();
-    } catch (error) {
-      message(error.message, 'error');
-    } finally {
-      busy = false;
-      render();
-    }
     return;
   }
+  const usePicker = forcePicker || !hardware.auto;
   busy = true;
-  render();
   message(
-    hardware.info?.rememberedName
-      ? 'Reconnecting to your saved soundbar...'
-      : 'Choose the tcl_...S55H... control device in the Bluetooth picker.',
+    usePicker || !hardware.info?.rememberedName
+      ? 'Choose the tcl_...S55H... control device in the Bluetooth picker.'
+      : 'Reconnecting to your saved soundbar...',
   );
+  render();
   try {
-    await hardware.connect({ showAll: $('#show-all').checked });
+    await hardware.connect({ showAll: $('#show-all').checked, forcePicker: usePicker });
+    if (ticket !== connectionTicket) return;
     if (hardware.status !== 'connected') {
       message(
         hardware.status === 'reconnecting'
           ? 'Reconnecting to your saved soundbar...'
-          : 'Not connected. Click Connect soundbar to try again.',
+          : 'No soundbar connected. Use Choose soundbar to try again.',
       );
       return;
     }
@@ -353,17 +370,22 @@ $('#connect').addEventListener('click', async () => {
         : 'Bluetooth connected. Waiting for device reports.',
     );
   } catch (error) {
+    if (ticket !== connectionTicket) return;
     message(
       error.name === 'NotFoundError'
-        ? 'No device selected. Click Connect soundbar when you are ready.'
+        ? 'No device selected. Use Choose soundbar when you are ready.'
         : error.message,
       error.name === 'NotFoundError' ? '' : 'error',
     );
   } finally {
-    busy = false;
-    render();
+    if (ticket === connectionTicket) {
+      busy = false;
+      render();
+    }
   }
-});
+}
+$('#connect').addEventListener('click', () => connectSoundbar());
+$('#choose-soundbar').addEventListener('click', () => connectSoundbar(true));
 $$('button[data-view]').forEach((button) =>
   button.addEventListener('click', () => setView(button.dataset.view)),
 );
@@ -516,6 +538,7 @@ $('#forget-device').addEventListener('click', async () => {
   }
 });
 async function initialize() {
+  const ticket = connectionTicket;
   try {
     const info = await fetch('/app-info.json').then((response) => (response.ok ? response.json() : null));
     if (info?.browserApp) {
@@ -529,6 +552,8 @@ async function initialize() {
           if (++failures < 2) return;
           clearInterval(hostTimer);
           hostStopped = true;
+          ++connectionTicket;
+          busy = false;
           hardware.stop();
           if (preview) {
             remote.disconnect();
@@ -552,16 +577,16 @@ async function initialize() {
             (hardware.status === 'reconnecting'
               ? 'Reconnecting to your saved soundbar. Keep it powered on and nearby.'
               : hardware.info.rememberedName
-                ? 'Disconnected. Click Reconnect to resume.'
-                : 'Choose your soundbar once. This app will remember it on this laptop.'),
+                ? 'Disconnected. Use Choose soundbar to connect.'
+                : 'Use Choose soundbar to connect.'),
         );
       render();
     });
-    hardware.start().catch((error) => message(error.message, 'error'));
+    if (ticket === connectionTicket) hardware.start().catch((error) => message(error.message, 'error'));
   } else if (!navigator.bluetooth || !globalThis.isSecureContext) {
     message('Open the Windows app, or use Chrome or Edge for Bluetooth. Preview works here.', 'error');
   }
-  busy = false;
+  if (ticket === connectionTicket) busy = false;
   render();
 }
 let initialView = 'controls';

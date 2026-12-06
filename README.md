@@ -1,6 +1,6 @@
 # TCL Soundbar Control
 
-A local remote for the **TCL S55H**. The Windows app opens controls in your browser, remembers your soundbar, and reconnects over Bluetooth LE. No TCL account or internet connection is needed to use it.
+A local remote for the **TCL S55H**. The Windows app opens controls in your browser and connects over Bluetooth LE through a familiar device picker. Automatic reconnection is optional. No TCL account or internet connection is needed to use it.
 
 Source selection, volume, mute, power, playback, six sound modes, bass, treble, sound effects, and saved AI Sonic profile selection are implemented from static analysis of TCL Home 7.1.4. No TCL account is required for these controls.
 
@@ -8,7 +8,7 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 
 ## Views
 
-- **Controls:** an adaptive panel with input, volume, presets, tone, effects, and saved AI Sonic profiles together. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
+- **Controls:** an adaptive panel with input icons and purpose captions, six preset icons, illustrated tone controls, effects with short descriptions, and saved AI Sonic profiles. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
 - **Remote:** a handset layout based on the official S55H remote, with a circular volume/playback pad and the original button groups. Source and Sound Mode cycle options; Bass and Treble select what the +/− buttons adjust. Direct input and profile selection remain alongside the handset.
 
 The default layout gives larger windows more breathing room and tightens for laptop screens. **Compact** is a separate remembered density toggle. Both views are checked without page scrolling at 1280x720, 1024x640, and 390x844. At high zoom or smaller heights, scrolling remains available so controls stay readable.
@@ -19,13 +19,13 @@ Switch views without reconnecting. The selected view is remembered locally. The 
 
 1. Download **[TCL-Soundbar-Control.exe from the latest release](https://github.com/5ham5h33r/tcl-soundbar-control/releases/latest)**.
 2. Double-click it. Chrome opens automatically in an app window; Edge is used if Chrome is unavailable. No Node.js, npm, Python, or installer is required.
-3. Turn on Windows Bluetooth and the soundbar, then click **Connect soundbar**.
+3. Turn on Windows Bluetooth and the soundbar, then click **Connect soundbar** or **Choose soundbar**.
 
-Choose the S55H control device once in the Bluetooth picker. The app remembers that explicit choice in its own browser profile. Next time you open it, it reconnects automatically without a browser Bluetooth popup. If several S55H control devices appear, choose yours. Connection preferences and **Forget soundbar** are in **Device & connection details**.
+Choose the S55H control device once in the Bluetooth picker. The app remembers that explicit choice in its own browser profile. Manual selection is the default each time you open the app. You can opt in to **Reconnect automatically** in device details. **Choose soundbar** always opens a fresh picker and cancels background attempts. If several S55H control devices appear, choose yours. Connection preferences and **Forget soundbar** are in **Device & connection details**.
 
-A disconnected soundbar is retried with backoff while automatic reconnection is on. Old values clear and controls lock when the connection drops; reconnecting reads current values without replaying settings. Clicking **Disconnect** pauses reconnection until you click **Reconnect** or open the app again.
+A disconnected soundbar is retried with backoff only after you opt in to automatic reconnection. Old values clear and controls lock when the connection drops; reconnecting reads current values without replaying settings. Clicking **Disconnect** pauses reconnection until you click **Reconnect** or open the app again.
 
-The launcher stays in the Windows notification area when its controls window is closed. Right-click its wave icon for **Open soundbar controls** or **Exit**. Closing the controls window releases Bluetooth control; reopening reconnects automatically. Running the executable again reuses the local launcher.
+The launcher stays in the Windows notification area when its controls window is closed. Right-click its wave icon for **Open soundbar controls** or **Exit**. Closing the controls window releases Bluetooth control; reopening returns to manual selection unless you enabled automatic reconnection. Running the executable again reuses the local launcher.
 
 Windows 10/11 x64, Bluetooth LE, and Chrome or Edge are required. The executable is unsigned, so Windows may show an unfamiliar-publisher prompt. Releases include a SHA-256 checksum and dependency license notices. The repository is private; access is required to download its releases.
 
@@ -43,7 +43,7 @@ With Node.js 22 or newer installed:
 npm start
 ```
 
-Open [Soundbar Control](http://localhost:4173) in Chrome or Edge. This mode connects directly through the browser's Bluetooth picker. Automatic remembered connections are provided by the Windows executable; this laptop's browser does not expose the permitted-device API needed for that behavior in a standalone web page.
+Open [Soundbar Control](http://localhost:4173) in Chrome or Edge. This mode connects directly through the browser's Bluetooth picker. Optional remembered connections are provided by the Windows executable; this laptop's browser does not expose the permitted-device API needed for that behavior in a standalone web page.
 
 Browser-only **Connection help** includes **Show all Bluetooth LE devices** for advanced discovery. Unnamed devices require a read-only product check before settings are enabled.
 
@@ -85,7 +85,7 @@ Build the Windows executable locally (Python 3.12 x64 required):
 
 The build script creates an isolated environment and installs pinned build dependencies. Windows CI runs launcher tests, builds the executable, smoke-tests its bundled runtime and server, and uploads an artifact. Version tags publish that tested artifact as a GitHub Release.
 
-Read the [five-question UX review](docs/UX-REVIEW.md) for the design decisions, familiar-app comparisons, failure cases, and remaining usability gaps.
+Use [DESIGN.md](DESIGN.md) as the UI source of truth. Read the [five-question UX review](docs/UX-REVIEW.md) for the design decisions, familiar-app comparisons, failure cases, and remaining usability gaps.
 
 Tests validate independent APK-derived packet vectors, signed tones, state decoding, stream recovery, GATT serialization, disconnect cleanup, and server isolation. Browser tests exercise a simulated soundbar, missing reports, failed connections, diagnostics export, and a phone viewport. Local browser tests use installed Microsoft Edge; CI installs Playwright Chromium.
 

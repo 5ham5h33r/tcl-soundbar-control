@@ -1,6 +1,11 @@
-export async function mockBluetooth(page, { failure = false, noReports = false, remembered = false } = {}) {
+export async function mockBluetooth(
+  page,
+  { failure = false, noReports = false, remembered = false, autoReconnect = false } = {},
+) {
   await page.addInitScript(
-    ({ failure, noReports, remembered }) => {
+    ({ failure, noReports, remembered, autoReconnect }) => {
+      if (remembered && localStorage.getItem('soundbar-reconnect-opt-in') === null)
+        localStorage.setItem('soundbar-reconnect-opt-in', String(autoReconnect));
       window.testWrites = [];
       window.testPickerCount = 0;
       let state = {
@@ -92,6 +97,8 @@ export async function mockBluetooth(page, { failure = false, noReports = false, 
       device.gatt = {
         connected: false,
         async connect() {
+          const pending = window.testPendingConnection;
+          if (pending) await pending;
           if (window.testConnectionFailure) throw new Error('Connection attempt failed');
           this.connected = true;
           return this;
@@ -130,6 +137,6 @@ export async function mockBluetooth(page, { failure = false, noReports = false, 
         },
       });
     },
-    { failure, noReports, remembered },
+    { failure, noReports, remembered, autoReconnect },
   );
 }

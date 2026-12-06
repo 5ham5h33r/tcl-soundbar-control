@@ -7,3 +7,5 @@
 - Never mark a setting confirmed from a successful Bluetooth write alone. Separate device reports from requested values.
 - Run npm run check before opening or merging a pull request.
 - Use feature branches, a pull request, passing CI, and a squash merge into main.
+
+- Follow DESIGN.md for UI tokens, hierarchy, visual language, density, motion, and accessibility.

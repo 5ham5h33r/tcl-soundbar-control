@@ -33,6 +33,36 @@ async function density(page, compact) {
   await expect(page.locator('body')).toHaveAttribute('data-density', compact ? 'compact' : 'auto');
 }
 
+test('manual chooser remains visible and keyboard reachable while a connection is pending', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const device = new EventTarget();
+    device.name = 'tcl_TESTS55H_CONTROL';
+    device.gatt = {
+      connected: false,
+      connect() {
+        window.layoutConnectionStarted = true;
+        return new Promise(() => {});
+      },
+      disconnect() {},
+    };
+    Object.defineProperty(navigator, 'bluetooth', {
+      configurable: true,
+      value: { requestDevice: async () => device },
+    });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
+  await page.waitForFunction(() => window.layoutConnectionStarted);
+  await expect(page.locator('#status-text')).toHaveText('Connecting...');
+  const chooser = page.getByRole('button', { name: 'Choose soundbar', exact: true });
+  await expect(chooser).toBeVisible();
+  await expect(chooser).toBeEnabled();
+  await chooser.focus();
+  await expect(chooser).toBeFocused();
+});
+
 test('Compact is a labeled toggle and its preference survives reloads independently of view', async ({
   page,
 }) => {

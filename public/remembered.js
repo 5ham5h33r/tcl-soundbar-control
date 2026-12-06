@@ -3,7 +3,8 @@ import { Soundbar } from './bluetooth.js';
 // Reuse the verified transport. Only permission lookup and reconnect scheduling are added.
 export class RememberedSoundbar extends Soundbar {
   saved = null;
-  auto = true;
+  auto = false;
+  pickerOnly = false;
   wanted = false;
   retryTimer = null;
   retryDelay = 2000;
@@ -15,7 +16,7 @@ export class RememberedSoundbar extends Soundbar {
     try {
       const value = JSON.parse(localStorage.getItem('soundbar-device') || 'null');
       if (value && typeof value.id === 'string' && typeof value.name === 'string') this.saved = value;
-      this.auto = localStorage.getItem('soundbar-reconnect') !== 'false';
+      this.auto = localStorage.getItem('soundbar-reconnect-opt-in') === 'true';
     } catch {
       /* Storage is optional. */
     }
@@ -62,6 +63,7 @@ export class RememberedSoundbar extends Soundbar {
       if (this.saved) localStorage.setItem('soundbar-device', JSON.stringify(this.saved));
       else localStorage.removeItem('soundbar-device');
       localStorage.setItem('soundbar-reconnect', String(this.auto));
+      localStorage.setItem('soundbar-reconnect-opt-in', String(this.auto));
     } catch {
       this.connectionError = 'Connected, but this browser could not save your soundbar.';
     }
@@ -71,13 +73,19 @@ export class RememberedSoundbar extends Soundbar {
     if (this.remembers && this.auto && this.saved) await this.restore();
   }
   async connect(options = {}) {
-    if (this.restoring && !options.automatic) return;
+    if (options.forcePicker) {
+      this.disconnect();
+      this.pickerOnly = true;
+    } else {
+      if (this.restoring && !options.automatic) return;
+      this.pickerOnly = false;
+    }
     clearTimeout(this.retryTimer);
     this.wanted = true;
     const attempt = ++this.attempt;
     try {
       let device;
-      if (this.saved && this.remembers) {
+      if (this.saved && this.remembers && !options.forcePicker) {
         this.setStatus('reconnecting');
         const permitted = await navigator.bluetooth.getDevices();
         if (attempt !== this.attempt || !this.wanted) return;
@@ -95,10 +103,12 @@ export class RememberedSoundbar extends Soundbar {
       }
       await super.connect({ ...options, device });
       this.retryDelay = 2000;
+      this.pickerOnly = false;
       this.connectionError = '';
       this.emit('connection');
     } catch (error) {
       if (attempt !== this.attempt) return;
+      if (options.forcePicker && error.name === 'NotFoundError') this.wanted = false;
       // A chosen device stays permitted even if its first GATT attempt fails.
       if (this.wanted && this.remembers && this.device?.id && /S55H/i.test(this.device.name || '')) {
         this.saved = { id: this.device.id, name: this.device.name };
@@ -139,25 +149,30 @@ export class RememberedSoundbar extends Soundbar {
     });
   }
   async restore() {
-    if (this.restoring || !this.wanted || !this.auto || !this.saved || !this.remembers) return;
+    if (this.restoring || this.pickerOnly || !this.wanted || !this.auto || !this.saved || !this.remembers)
+      return;
     this.restoring = true;
+    const attempt = this.attempt + 1;
     try {
       await this.connect({ automatic: true });
     } catch (error) {
+      if (attempt !== this.attempt) return;
       this.log('error', 'Reconnect: ' + error.name + ': ' + error.message);
       this.connectionError = this.saved
         ? 'Reconnecting to your saved soundbar. Keep it powered on and nearby.'
         : error.message;
       this.emit('connection');
     } finally {
-      this.restoring = false;
-      this.emit('connection');
-      if (this.status !== 'connected') this.schedule();
+      if (attempt === this.attempt) {
+        this.restoring = false;
+        this.emit('connection');
+        if (this.status !== 'connected') this.schedule();
+      }
     }
   }
   schedule() {
     clearTimeout(this.retryTimer);
-    if (!this.wanted || !this.auto || !this.saved || !this.remembers) return;
+    if (this.pickerOnly || !this.wanted || !this.auto || !this.saved || !this.remembers) return;
     this.setStatusForRetry();
     this.retryTimer = setTimeout(() => {
       this.retryDelay = Math.min(this.retryDelay * 2, 30000);
@@ -171,6 +186,7 @@ export class RememberedSoundbar extends Soundbar {
   disconnect({ unexpected = false } = {}) {
     if (!unexpected) {
       this.wanted = false;
+      this.restoring = false;
       ++this.attempt;
       this.cancelScan?.();
       clearTimeout(this.retryTimer);
@@ -185,6 +201,7 @@ export class RememberedSoundbar extends Soundbar {
   async request(action, body = {}) {
     if (action === 'preferences') {
       this.auto = body.autoReconnect === true;
+      if (this.auto) this.pickerOnly = false;
       if (!this.auto) {
         clearTimeout(this.retryTimer);
         if (this.restoring || this.status === 'reconnecting') this.disconnect();

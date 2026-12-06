@@ -17,6 +17,8 @@ export class Soundbar extends EventTarget {
   device = null;
   writer = null;
   notify = null;
+  notifyListener = null;
+  pickerOpen = false;
   stream = new FrameStream();
   state = {};
   status = 'disconnected';
@@ -40,8 +42,10 @@ export class Soundbar extends EventTarget {
   reset() {
     this.session++;
     this.writer = null;
-    if (this.notify) this.notify.removeEventListener('characteristicvaluechanged', this.onNotify);
+    if (this.notify)
+      this.notify.removeEventListener('characteristicvaluechanged', this.notifyListener ?? this.onNotify);
     this.notify = null;
+    this.notifyListener = null;
     this.stream.reset();
     this.state = {};
     this.lastReport = null;
@@ -71,14 +75,22 @@ export class Soundbar extends EventTarget {
     if (!globalThis.isSecureContext) throw new Error('Open this app at http://localhost:4173 or over HTTPS.');
     if (!navigator.bluetooth) throw new Error('Use Chrome or Edge on Windows with Bluetooth turned on.');
     // requestDevice is intentionally the first awaited browser operation: it needs the click gesture.
-    const device =
-      knownDevice ??
-      (await navigator.bluetooth.requestDevice({
-        ...(showAll
-          ? { acceptAllDevices: true }
-          : { filters: [{ namePrefix: 'tcl_' }, { namePrefix: 'TCL' }, { services: [UUID.advertised] }] }),
-        optionalServices: [...UUID.services, UUID.advertised],
-      }));
+    let device = knownDevice;
+    if (!device) {
+      this.pickerOpen = true;
+      this.emit('picker');
+      try {
+        device = await navigator.bluetooth.requestDevice({
+          ...(showAll
+            ? { acceptAllDevices: true }
+            : { filters: [{ namePrefix: 'tcl_' }, { namePrefix: 'TCL' }, { services: [UUID.advertised] }] }),
+          optionalServices: [...UUID.services, UUID.advertised],
+        });
+      } finally {
+        this.pickerOpen = false;
+        this.emit('picker');
+      }
+    }
     const unnamed = !device.name || /^(?:unknown(?: device)?|<unknown>)$/i.test(device.name.trim());
     if (!unnamed && !/s55h/i.test(device.name)) {
       throw new Error(
@@ -95,24 +107,36 @@ export class Soundbar extends EventTarget {
     this.log('info', 'Opening S55H Bluetooth control connection.');
     try {
       const server = await device.gatt.connect();
+      const requireSession = () => {
+        if (session !== this.session) throw new Error('Connection was cancelled.');
+      };
+      requireSession();
       let selected = null;
       for (const uuid of UUID.services) {
         try {
           const service = await server.getPrimaryService(uuid);
+          requireSession();
           const writer = await service.getCharacteristic(UUID.write);
+          requireSession();
           const notify = await service.getCharacteristic(UUID.notify);
+          requireSession();
           if (!writer.properties.write && !writer.properties.writeWithoutResponse)
             throw new Error('Control characteristic is not writable');
-          notify.addEventListener('characteristicvaluechanged', this.onNotify);
+          const listener = (event) => {
+            if (session === this.session) this.onNotify(event);
+          };
+          notify.addEventListener('characteristicvaluechanged', listener);
           try {
             await notify.startNotifications();
+            requireSession();
           } catch (error) {
-            notify.removeEventListener('characteristicvaluechanged', this.onNotify);
+            notify.removeEventListener('characteristicvaluechanged', listener);
             throw error;
           }
-          selected = { writer, notify, uuid };
+          selected = { writer, notify, listener, uuid };
           break;
         } catch (error) {
+          if (session !== this.session) throw error;
           this.log('info', 'Service ' + uuid + ': ' + error.message);
         }
       }
@@ -121,11 +145,12 @@ export class Soundbar extends EventTarget {
           'S55H control service was not found. Close TCL Home on your phone and reconnect. Export diagnostics if this persists.',
         );
       if (session !== this.session || !server.connected) {
-        selected.notify.removeEventListener('characteristicvaluechanged', this.onNotify);
+        selected.notify.removeEventListener('characteristicvaluechanged', selected.listener);
         throw new Error('The soundbar disconnected during setup.');
       }
       this.writer = selected.writer;
       this.notify = selected.notify;
+      this.notifyListener = selected.listener;
       this.log('info', 'Control service ready: ' + selected.uuid);
       if (unnamed) {
         this.setStatus('identifying');
@@ -136,8 +161,11 @@ export class Soundbar extends EventTarget {
       await this.refresh();
       await this.write(requestVersion());
     } catch (error) {
-      device.gatt.disconnect();
-      if (this.status !== 'disconnected') this.onDisconnected();
+      // A cancelled attempt must not tear down a newer connection to the same device.
+      if (session === this.session) {
+        device.gatt.disconnect();
+        if (this.status !== 'disconnected') this.onDisconnected();
+      } else if (device !== this.device) device.gatt.disconnect();
       throw error;
     }
   }
@@ -224,7 +252,7 @@ export class Soundbar extends EventTarget {
   diagnostics() {
     return {
       app: 'tcl-soundbar-control',
-      version: '0.2.0',
+      version: '0.2.1',
       status: this.status,
       browser: navigator.userAgent,
       bluetoothAvailable: Boolean(navigator.bluetooth),

@@ -3,7 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { mockBluetooth } from './helpers/bluetooth.js';
 
 async function connected(page) {
-  await mockBluetooth(page, { remembered: true });
+  await mockBluetooth(page, { remembered: true, autoReconnect: true });
   await page.goto('/');
   await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
   await expect(page.locator('#volume-value')).toHaveText('24');
@@ -19,7 +19,7 @@ test('remembers the explicit choice and restores after reload without opening a 
 });
 
 test('a failed first connection retries the permitted device instead of asking again', async ({ page }) => {
-  await mockBluetooth(page, { remembered: true });
+  await mockBluetooth(page, { remembered: true, autoReconnect: true });
   await page.goto('/');
   await page.evaluate(() => {
     window.testConnectionFailure = true;
@@ -60,9 +60,9 @@ test('manual disconnect and reconnect preferences are respected across reload', 
   await expect(page.locator('#status-text')).toHaveText('Not connected');
   await expect(page.locator('#volume-value')).toHaveText('--');
   expect(await page.evaluate(() => window.testPickerCount)).toBe(0);
-  await page.getByRole('button', { name: 'Reconnect', exact: true }).click();
+  await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
   await expect(page.locator('#volume-value')).toHaveText('24');
-  expect(await page.evaluate(() => window.testPickerCount)).toBe(0);
+  expect(await page.evaluate(() => window.testPickerCount)).toBe(1);
 });
 
 test('revoked permissions have an explicit recovery without an automatic popup', async ({ page }) => {
@@ -111,7 +111,7 @@ test('device preferences are accessible and runtime requests stay on this laptop
 });
 
 test('stopping the Windows launcher clears controls and explains how to reopen', async ({ page }) => {
-  await mockBluetooth(page, { remembered: true });
+  await mockBluetooth(page, { remembered: true, autoReconnect: true });
   let requests = 0;
   await page.route('**/app-info.json', (route) => {
     requests++;
@@ -143,7 +143,66 @@ test('turning off automatic reconnect cancels its active scan but keeps the save
   await page.evaluate(() => {
     window.testAdvertisingOff = false;
   });
-  await page.getByRole('button', { name: 'Reconnect', exact: true }).click();
+  await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
+  await expect(page.locator('#volume-value')).toHaveText('24');
+  expect(await page.evaluate(() => window.testPickerCount)).toBe(2);
+});
+
+test('manual selection is the default even when the previous version saved auto reconnect', async ({
+  page,
+}) => {
+  await mockBluetooth(page, { remembered: true });
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'soundbar-device',
+      JSON.stringify({ id: 's55h-test-device', name: 'tcl_B14S55H0_TEST' }),
+    );
+    localStorage.setItem('test-permission', 'granted');
+    localStorage.setItem('soundbar-reconnect', 'true');
+    localStorage.removeItem('soundbar-reconnect-opt-in');
+  });
+  await page.reload();
+  await expect(page.locator('#status-text')).toHaveText('Not connected');
+  await expect(page.getByRole('button', { name: 'Connect soundbar', exact: true })).toBeEnabled();
+  expect(await page.evaluate(() => window.testPickerCount)).toBe(0);
+  await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
   await expect(page.locator('#volume-value')).toHaveText('24');
   expect(await page.evaluate(() => window.testPickerCount)).toBe(1);
+});
+
+test('Choose soundbar interrupts a background advertisement wait and opens the normal picker', async ({
+  page,
+}) => {
+  await connected(page);
+  await page.evaluate(() => {
+    window.testAdvertisingOff = true;
+    window.disconnectTestDevice();
+  });
+  await expect(page.locator('#log')).toContainText('Looking for a fresh advertisement', { timeout: 10000 });
+  await page.getByRole('button', { name: 'Choose soundbar', exact: true }).click();
+  await expect(page.locator('#volume-value')).toHaveText('24');
+  await expect(page.locator('#status-text')).toHaveText('Connected');
+  expect(await page.evaluate(() => window.testPickerCount)).toBe(2);
+});
+
+test('a cancelled connection cannot disconnect or overwrite a newer manual selection', async ({ page }) => {
+  await mockBluetooth(page, { remembered: true });
+  await page.goto('/');
+  await page.evaluate(() => {
+    window.testPendingConnection = new Promise((resolve) => {
+      window.releaseOldConnection = resolve;
+    });
+  });
+  await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
+  await expect(page.locator('#status-text')).toHaveText('Connecting...');
+  await page.evaluate(() => {
+    window.testPendingConnection = null;
+  });
+  await page.getByRole('button', { name: 'Choose soundbar', exact: true }).click();
+  await expect(page.locator('#volume-value')).toHaveText('24');
+  await page.evaluate(() => window.releaseOldConnection());
+  await expect(page.locator('#status-text')).toHaveText('Connected');
+  await expect(page.locator('#message')).toContainText('Connected');
+  expect(await page.evaluate(() => window.testPickerCount)).toBe(2);
 });

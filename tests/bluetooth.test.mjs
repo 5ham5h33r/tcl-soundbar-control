@@ -177,3 +177,33 @@ test('rejects an unnamed non-S55H after the read-only query with no setting writ
   assert.equal(f.writes.length, 1);
   assert.equal(remote.status, 'disconnected');
 });
+
+test('a late failure from a cancelled connection cannot disconnect a newer session', async () => {
+  const f = fixture();
+  Object.defineProperty(navigator, 'bluetooth', {
+    configurable: true,
+    value: { requestDevice: async () => f.device },
+  });
+  let rejectOld;
+  let connects = 0;
+  f.device.gatt.connect = async function () {
+    if (++connects === 1)
+      await new Promise((_, reject) => {
+        rejectOld = reject;
+      });
+    this.connected = true;
+    return this;
+  };
+  const remote = new Soundbar();
+  const old = remote.connect();
+  const oldRejected = assert.rejects(old, /Cancelled old request/);
+  await new Promise(setImmediate);
+  remote.disconnect();
+  await remote.connect();
+  rejectOld(new Error('Cancelled old request'));
+  await oldRejected;
+  assert.equal(remote.status, 'connected');
+  assert.equal(f.device.gatt.connected, true);
+  await remote.refresh();
+  remote.disconnect();
+});
