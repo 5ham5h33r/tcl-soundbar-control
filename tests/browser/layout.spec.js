@@ -117,29 +117,32 @@ test('Auto and Compact fit laptop and phone windows in both views without page o
   page,
 }) => {
   await preview(page);
-  for (const size of [
-    { width: 1280, height: 720 },
-    { width: 1024, height: 640 },
-    { width: 390, height: 844 },
-  ]) {
-    await page.setViewportSize(size);
-    for (const compact of [false, true]) {
-      await density(page, compact);
-      for (const view of ['Controls', 'Remote']) {
-        await page.getByRole('button', { name: view, exact: true }).click();
-        const overflow = await page.evaluate(() => ({
-          horizontal: document.documentElement.scrollWidth > innerWidth,
-          vertical: document.documentElement.scrollHeight > innerHeight,
-        }));
-        expect(overflow, JSON.stringify({ size, compact, view })).toEqual({
-          horizontal: false,
-          vertical: false,
-        });
-        await expect(page.getByRole('button', { name: 'Exit preview', exact: true })).toBeInViewport();
-        if (view === 'Controls') await expect(page.locator('#profiles')).toBeInViewport();
-        else {
-          await expect(page.locator('.handset-brand')).toBeInViewport();
-          await expect(page.locator('#remote-view .remote-dts')).toBeInViewport();
+  for (const appearance of ['light', 'dark']) {
+    await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption(appearance);
+    for (const size of [
+      { width: 1280, height: 720 },
+      { width: 1024, height: 640 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(size);
+      for (const compact of [false, true]) {
+        await density(page, compact);
+        for (const view of ['Controls', 'Remote']) {
+          await page.getByRole('button', { name: view, exact: true }).click();
+          const overflow = await page.evaluate(() => ({
+            horizontal: document.documentElement.scrollWidth > innerWidth,
+            vertical: document.documentElement.scrollHeight > innerHeight,
+          }));
+          expect(overflow, JSON.stringify({ size, compact, view })).toEqual({
+            horizontal: false,
+            vertical: false,
+          });
+          await expect(page.getByRole('button', { name: 'Exit preview', exact: true })).toBeInViewport();
+          if (view === 'Controls') await expect(page.locator('#profiles')).toBeInViewport();
+          else {
+            await expect(page.locator('.handset-brand')).toBeInViewport();
+            await expect(page.locator('#remote-view .remote-dts')).toBeInViewport();
+          }
         }
       }
     }
@@ -148,12 +151,15 @@ test('Auto and Compact fit laptop and phone windows in both views without page o
 
 test('both preview views pass accessibility checks in Auto and Compact', async ({ page }) => {
   await preview(page);
-  for (const compact of [false, true]) {
-    await density(page, compact);
-    for (const view of ['Controls', 'Remote']) {
-      await page.getByRole('button', { name: view, exact: true }).click();
-      const result = await new AxeBuilder({ page }).analyze();
-      expect(result.violations, JSON.stringify({ compact, view })).toEqual([]);
+  for (const appearance of ['light', 'dark']) {
+    await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption(appearance);
+    for (const compact of [false, true]) {
+      await density(page, compact);
+      for (const view of ['Controls', 'Remote']) {
+        await page.getByRole('button', { name: view, exact: true }).click();
+        const result = await new AxeBuilder({ page }).analyze();
+        expect(result.violations, JSON.stringify({ compact, view })).toEqual([]);
+      }
     }
   }
 });

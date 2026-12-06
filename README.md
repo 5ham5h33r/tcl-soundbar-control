@@ -13,6 +13,8 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 
 The default layout gives larger windows more breathing room and tightens for laptop screens. **Compact** is a separate remembered density toggle. Both views are checked without page scrolling at 1280x720, 1024x640, and 390x844. At high zoom or smaller heights, scrolling remains available so controls stay readable.
 
+**Appearance** in the bottom bar offers **System**, **Light**, and **Dark**. Light uses warm porcelain surfaces; Dark uses charcoal. Both use a copper accent. System follows Windows automatically; an explicit choice is remembered locally. Appearance changes keep your connection and settings intact.
+
 Switch views without reconnecting. The selected view is remembered locally. The LED key is disabled because a verified S55H Bluetooth brightness command is not available. Connection help and logs open in dialogs.
 
 ## Download and run on Windows
@@ -95,7 +97,7 @@ Use feature branches, a pull request, passing CI, and a squash merge into main. 
 
 The launcher serves app files only on 127.0.0.1. It does not expose a Bluetooth control API over HTTP. All soundbar commands use the existing browser GATT transport.
 
-The launcher enables the browser's Bluetooth permission backend in a dedicated profile under `%LOCALAPPDATA%\TCLSoundbarControl\Chrome` (or `Edge`). This provides permitted-device lookup and advertisement watching without changing your normal browser profile or requiring browser-flag setup. The browser stores the Bluetooth grant; the app stores an opaque permitted-device ID, name, reconnect preference, view, and density locally. **Forget soundbar** clears the saved choice and revokes the browser grant when supported.
+The launcher enables the browser's Bluetooth permission backend in a dedicated profile under `%LOCALAPPDATA%\TCLSoundbarControl\Chrome` (or `Edge`). This provides permitted-device lookup and advertisement watching without changing your normal browser profile or requiring browser-flag setup. The browser stores the Bluetooth grant; the app stores an opaque permitted-device ID, name, reconnect preference, view, density, and appearance locally. **Forget soundbar** clears the saved choice and revokes the browser grant when supported.
 
 No TCL credentials, cloud requests, third-party scripts, analytics, or remote fonts are used by the running app. Connection logs remain in memory until the controls window closes and are exported only on request. Diagnostics omit Bluetooth addresses and permission IDs.
 
