@@ -3,9 +3,9 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#101715" />
-    <meta name="description" content="A local Bluetooth remote for your TCL S55H soundbar." />
-    <title>Soundbar Control · TCL S55H</title>
+    <meta name="theme-color" content="#181a1d" />
+    <meta name="description" content="A compact Bluetooth remote for the TCL S55H soundbar." />
+    <title>TCL S55H · Soundbar control</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/app.js"></script>
@@ -43,279 +43,376 @@
       <symbol id="i-next" viewBox="0 0 24 24"><path d="M19 5v14M5 5l12 7-12 7z" /></symbol>
       <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16" /></symbol>
       <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8z" /></symbol>
+      <symbol id="i-light" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+      </symbol>
+      <symbol id="i-source" viewBox="0 0 24 24">
+        <path d="M3 7h15l-3-3m6 13H6l3 3M18 7l-3 3M6 17l3-3" />
+      </symbol>
     </svg>
     <div class="app-shell">
-      <header class="topbar">
-        <a class="brand" href="/" aria-label="Soundbar Control home"
-          ><span class="brand-icon"
-            ><svg><use href="#i-wave" /></svg></span
-          ><span>SOUNDBAR<span class="brand-sub">CONTROL</span></span></a
-        >
-        <div class="top-right">
-          <span class="local-badge"><span class="tiny-dot"></span>Local connection</span
-          ><button id="help-toggle" class="quiet-button" aria-expanded="false" aria-controls="help-panel">
-            Connection help
-          </button>
+      <header class="toolbar">
+        <div class="device-name">
+          <h1>TCL S55H</h1>
+          <span>Soundbar control</span>
+        </div>
+        <div class="view-switch" role="group" aria-label="View mode">
+          <button data-view="controls" aria-pressed="true" aria-controls="dashboard-view">Controls</button>
+          <button data-view="remote" aria-pressed="false" aria-controls="remote-view">Remote</button>
+        </div>
+        <div class="connection-tools">
+          <span id="connection-status" class="status-pill"
+            ><span class="tiny-dot"></span><span id="status-text">Not connected</span></span
+          ><button id="connect" class="primary-button"><span>Connect soundbar</span></button>
         </div>
       </header>
-      <aside id="help-panel" class="help-panel" hidden>
-        <strong>Connect once. Keep your phone in your pocket.</strong>
-        <p>
-          Use Chrome or Edge on Windows with Bluetooth enabled. Turn the soundbar on and close TCL Home on
-          your phone. Click Connect and choose the control device named <code>tcl_...S55H...</code>. You can
-          keep listening over HDMI, Optical, or AUX while controlling it.
-        </p>
-        <p>
-          If it is missing, move closer and try again. The Bluetooth audio device and the app control device
-          are separate. You do not need to switch to Bluetooth audio just to use this remote. If only unknown
-          devices appear, turn Bluetooth fully off on your phone and restart the soundbar. Closing the phone
-          app may leave its control connection active.
-        </p>
-        <label class="check-label"
-          ><input type="checkbox" id="show-all" /> Show all Bluetooth LE devices in the picker</label
-        >
-      </aside>
+      <div id="message" class="message" role="status" aria-live="polite">Connect your soundbar to begin.</div>
       <main>
-        <div class="page-heading">
-          <div>
-            <p class="eyebrow">YOUR LISTENING SPACE</p>
-            <h1>Good sound.<br /><span>One click away.</span></h1>
-          </div>
-          <p class="intro">A little more control.<br />A little less reaching for the remote.</p>
-        </div>
-        <section class="hero" aria-labelledby="device-title">
-          <div class="device-card">
-            <div class="device-top">
-              <div class="device-model">
-                <span class="model-label">YOUR SOUNDBAR</span>
-                <h2 id="device-title">TCL S55H</h2>
-                <p>2.1 channel · Dolby Atmos</p>
+        <section id="dashboard-view" aria-label="Compact controls">
+          <div class="control-surface">
+            <section class="volume-section" aria-labelledby="volume-heading">
+              <div class="volume-title">
+                <h2 id="volume-heading">Volume</h2>
+                <output id="volume-value" for="volume">--</output><span class="volume-max">/ 100</span>
               </div>
-              <span id="connection-status" class="status-pill"
-                ><span class="tiny-dot"></span><span id="status-text">Not connected</span></span
-              >
-            </div>
-            <div class="product-scene" aria-hidden="true">
-              <div class="ambient-glow"></div>
-              <div class="subwoofer"><div class="sub-circle"></div></div>
-              <div class="soundbar">
-                <div class="bar-top"></div>
-                <div class="bar-face">
-                  <span class="bar-logo">TCL</span>
-                  <div class="bar-lights"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-                </div>
-              </div>
-              <div class="product-floor"></div>
-            </div>
-            <div class="device-bottom">
-              <div>
-                <span class="caption">CONTROL FROM YOUR LAPTOP</span>
-                <p id="device-description">Direct Bluetooth. No account needed.</p>
-              </div>
-              <button class="primary-button" id="connect">
-                <svg><use href="#i-bluetooth" /></svg><span>Connect soundbar</span
-                ><svg class="end-icon"><use href="#i-arrow" /></svg>
+              <button class="step-button" data-control="volumeDown" aria-label="Decrease volume" disabled>
+                −
               </button>
-            </div>
-          </div>
-          <section class="volume-card panel" aria-labelledby="volume-heading">
-            <div class="section-top">
-              <h2 id="volume-heading">Volume</h2>
-              <svg class="muted-icon"><use href="#i-volume" /></svg>
-            </div>
-            <div class="volume-number">
-              <output id="volume-value" for="volume">--</output><span>/ 100</span>
-            </div>
-            <label class="sr-only" for="volume">Volume</label
-            ><input
-              class="range volume-range"
-              id="volume"
-              type="range"
-              min="0"
-              max="100"
-              value="0"
-              data-setting="volume"
-              disabled
-            />
-            <div class="range-labels"><span>Quiet</span><span>Loud</span></div>
-            <div class="volume-actions">
-              <button
-                id="volume-down"
-                class="square-button"
-                data-control="volumeDown"
-                aria-label="Decrease volume"
+              <label class="sr-only" for="volume">Volume</label
+              ><input
+                class="range"
+                id="volume"
+                type="range"
+                min="0"
+                max="100"
+                value="0"
+                data-setting="volume"
                 disabled
-              >
-                −</button
-              ><button id="mute" class="mute-button" data-toggle="mute" aria-pressed="false" disabled>
-                <svg><use href="#i-mute" /></svg><span>Mute</span></button
-              ><button class="square-button" data-control="volumeUp" aria-label="Increase volume" disabled>
+              />
+              <button class="step-button" data-control="volumeUp" aria-label="Increase volume" disabled>
                 +
               </button>
-            </div>
-            <div class="power-row">
-              <span id="power-text">Power unknown</span
-              ><button
+              <button id="mute" class="text-button" data-toggle="mute" aria-pressed="false" disabled>
+                <svg><use href="#i-mute" /></svg><span>Mute</span>
+              </button>
+              <button
                 id="power"
-                class="icon-button"
+                class="text-button"
                 data-control="power"
                 aria-label="Toggle soundbar power"
                 disabled
               >
-                <svg><use href="#i-power" /></svg>
+                <svg><use href="#i-power" /></svg><span id="power-text">Power</span>
               </button>
+            </section>
+            <section class="source-section" aria-labelledby="sources-heading">
+              <div class="section-heading">
+                <h2 id="sources-heading">Input</h2>
+                <span id="source-summary" class="muted">Awaiting connection</span>
+              </div>
+              <div id="sources" class="source-grid" data-source-list></div>
+            </section>
+            <div class="dashboard-grid">
+              <div class="settings-column">
+                <section aria-labelledby="modes-heading" class="setting-section">
+                  <div class="section-heading">
+                    <h2 id="modes-heading">Sound mode</h2>
+                    <span id="eq-value" class="muted">--</span>
+                  </div>
+                  <div id="modes" class="mode-grid" data-mode-list></div>
+                </section>
+                <section aria-labelledby="tone-heading" class="setting-section tone-section">
+                  <h2 id="tone-heading">Tone</h2>
+                  <div class="tone-row">
+                    <label for="bass">Bass</label><span class="scale-end">−6</span
+                    ><input
+                      class="range"
+                      id="bass"
+                      type="range"
+                      min="-6"
+                      max="6"
+                      value="0"
+                      data-setting="bass"
+                      disabled
+                    /><span class="scale-end">+6</span><output id="bass-value" for="bass">--</output>
+                  </div>
+                  <div class="tone-row">
+                    <label for="treble">Treble</label><span class="scale-end">−6</span
+                    ><input
+                      class="range"
+                      id="treble"
+                      type="range"
+                      min="-6"
+                      max="6"
+                      value="0"
+                      data-setting="treble"
+                      disabled
+                    /><span class="scale-end">+6</span><output id="treble-value" for="treble">--</output>
+                  </div>
+                </section>
+              </div>
+              <div class="settings-column">
+                <section class="setting-section effects-section" aria-labelledby="effects-heading">
+                  <h2 id="effects-heading">Effects</h2>
+                  <div id="effects"></div>
+                </section>
+                <section class="setting-section profiles-section" aria-labelledby="profiles-heading">
+                  <div class="section-heading">
+                    <h2 id="profiles-heading">AI Sonic profiles</h2>
+                    <span class="muted">Saved on soundbar</span>
+                  </div>
+                  <div id="profiles" class="profile-grid" data-profile-list></div>
+                </section>
+              </div>
             </div>
-          </section>
+            <section class="playback-strip" aria-label="Playback">
+              <span class="muted">Bluetooth / USB playback</span>
+              <div>
+                <button class="icon-button" data-control="previous" aria-label="Previous track" disabled>
+                  <svg><use href="#i-previous" /></svg></button
+                ><button
+                  id="play-pause"
+                  class="icon-button"
+                  data-control="playPause"
+                  aria-label="Play or pause"
+                  disabled
+                >
+                  <svg><use href="#i-play" /></svg></button
+                ><button class="icon-button" data-control="next" aria-label="Next track" disabled>
+                  <svg><use href="#i-next" /></svg>
+                </button>
+              </div>
+            </section>
+          </div>
         </section>
-        <div id="message" class="message" role="status" aria-live="polite">
-          Ready when you are. Connect your soundbar to begin.
-        </div>
-        <section class="sources-section" aria-labelledby="sources-heading">
-          <div class="section-heading">
-            <div>
-              <p class="eyebrow">WHAT ARE YOU LISTENING TO?</p>
-              <h2 id="sources-heading">Choose your source</h2>
+        <section id="remote-view" aria-label="Physical remote view" hidden>
+          <div class="remote-layout">
+            <div class="handset" aria-label="S55H remote control">
+              <div class="remote-top-row">
+                <button class="remote-key" data-toggle="mute" aria-label="Mute" aria-pressed="false" disabled>
+                  <svg><use href="#i-mute" /></svg></button
+                ><button
+                  class="remote-key power-key"
+                  data-control="power"
+                  aria-label="Toggle soundbar power"
+                  disabled
+                >
+                  <svg><use href="#i-power" /></svg>
+                </button>
+              </div>
+              <div class="remote-key-row">
+                <button
+                  class="remote-key"
+                  data-source="5"
+                  aria-label="Select Bluetooth input"
+                  aria-pressed="false"
+                  disabled
+                >
+                  <svg><use href="#i-bluetooth" /></svg><strong class="sr-only">Bluetooth</strong></button
+                ><button
+                  class="remote-key unavailable-key"
+                  disabled
+                  aria-label="LED brightness unavailable"
+                  title="LED brightness is not exposed by the verified S55H Bluetooth controls"
+                >
+                  <svg><use href="#i-light" /></svg></button
+                ><button class="remote-key" data-cycle="source" aria-label="Next input source" disabled>
+                  <svg><use href="#i-source" /></svg>
+                </button>
+              </div>
+              <div class="direction-pad">
+                <button class="pad-key pad-up" data-remote-step="1" aria-label="Increase volume" disabled>
+                  +
+                </button>
+                <button class="pad-key pad-left" data-control="previous" aria-label="Previous track" disabled>
+                  <svg><use href="#i-previous" /></svg>
+                </button>
+                <button
+                  class="pad-key pad-center"
+                  data-control="playPause"
+                  aria-label="Play or pause"
+                  disabled
+                >
+                  <svg><use href="#i-play" /></svg>
+                </button>
+                <button class="pad-key pad-right" data-control="next" aria-label="Next track" disabled>
+                  <svg><use href="#i-next" /></svg>
+                </button>
+                <button class="pad-key pad-down" data-remote-step="-1" aria-label="Decrease volume" disabled>
+                  −
+                </button>
+              </div>
+              <div class="remote-key-row sound-key-row">
+                <button class="remote-key small-key" data-toggle="night" aria-pressed="false" disabled>
+                  Night</button
+                ><button
+                  class="remote-key small-key"
+                  data-toggle="dialogue"
+                  aria-label="Dialogue Enhance"
+                  aria-pressed="false"
+                  disabled
+                >
+                  Voice</button
+                ><button
+                  class="remote-key small-key"
+                  data-toggle="surround"
+                  aria-label="Surround Enhance"
+                  aria-pressed="false"
+                  disabled
+                >
+                  SURR
+                </button>
+              </div>
+              <div class="remote-bottom-row">
+                <button
+                  class="remote-key small-key sonic-key"
+                  data-cycle="profile"
+                  aria-label="Next saved AI Sonic profile"
+                  disabled
+                >
+                  AI<br />SONIC
+                </button>
+                <div class="tone-rocker">
+                  <button data-adjust="treble" aria-pressed="false">Treble</button
+                  ><button data-adjust="bass" aria-pressed="false">Bass</button>
+                </div>
+                <button
+                  class="remote-key small-key mode-key"
+                  data-cycle="eq"
+                  aria-label="Next sound mode"
+                  disabled
+                >
+                  Sound<br />Mode
+                </button>
+              </div>
+              <span class="handset-brand" aria-hidden="true">TCL</span>
             </div>
-            <span id="source-summary" class="section-aside">Awaiting connection</span>
-          </div>
-          <div class="source-grid" id="sources"></div>
-          <div class="playback" id="playback">
-            <span>Bluetooth &amp; USB playback</span>
-            <div>
-              <button class="icon-button" data-control="previous" aria-label="Previous track" disabled>
-                <svg><use href="#i-previous" /></svg></button
-              ><button
-                id="play-pause"
-                class="icon-button"
-                data-control="playPause"
-                aria-label="Play or pause"
-                disabled
-              >
-                <svg><use href="#i-play" /></svg></button
-              ><button class="icon-button" data-control="next" aria-label="Next track" disabled>
-                <svg><use href="#i-next" /></svg>
-              </button>
-            </div>
+            <aside class="remote-panel">
+              <h2>Remote</h2>
+              <dl class="remote-readouts">
+                <div>
+                  <dt>Input</dt>
+                  <dd id="remote-source-value">--</dd>
+                </div>
+                <div>
+                  <dt>Sound mode</dt>
+                  <dd id="remote-mode-value">--</dd>
+                </div>
+                <div>
+                  <dt>Volume</dt>
+                  <dd id="remote-volume-value">--</dd>
+                </div>
+                <div>
+                  <dt>Power</dt>
+                  <dd id="remote-power-value">--</dd>
+                </div>
+              </dl>
+              <section class="adjust-section" aria-labelledby="adjust-heading">
+                <h3 id="adjust-heading">+ / − buttons adjust</h3>
+                <div class="adjust-choices">
+                  <button data-adjust="volume" aria-pressed="true">Volume</button
+                  ><button data-adjust="bass" aria-pressed="false">Bass</button
+                  ><button data-adjust="treble" aria-pressed="false">Treble</button>
+                </div>
+                <p id="adjustment-value">Volume --</p>
+              </section>
+              <section class="remote-inputs" aria-labelledby="remote-input-heading">
+                <h3 id="remote-input-heading">Jump to input</h3>
+                <div id="remote-sources" class="source-grid" data-source-list></div>
+              </section>
+              <section class="remote-profiles" aria-labelledby="remote-profiles-heading">
+                <h3 id="remote-profiles-heading">AI Sonic profiles</h3>
+                <div class="profile-grid" data-profile-list></div>
+              </section>
+              <div class="remote-dts">
+                <span>DTS Virtual:X</span
+                ><button
+                  class="switch"
+                  role="switch"
+                  aria-label="DTS Virtual:X"
+                  data-toggle="dts"
+                  aria-checked="false"
+                  disabled
+                ></button>
+              </div>
+              <p class="remote-note">
+                Source and Sound Mode cycle options. The LED key is unavailable over Bluetooth.
+              </p>
+            </aside>
           </div>
         </section>
-        <div class="settings-grid">
-          <section class="panel sound-modes" aria-labelledby="modes-heading">
-            <div class="section-top">
-              <div>
-                <p class="eyebrow">SET THE MOOD</p>
-                <h2 id="modes-heading">Sound mode</h2>
-              </div>
-              <span id="eq-value" class="mini-value">--</span>
-            </div>
-            <div id="modes" class="mode-grid"></div>
-          </section>
-          <section class="panel tone-panel" aria-labelledby="tone-heading">
-            <div class="section-top">
-              <div>
-                <p class="eyebrow">MAKE IT YOURS</p>
-                <h2 id="tone-heading">Tone</h2>
-              </div>
-            </div>
-            <div class="tone-control">
-              <div><label for="bass">Bass</label><output id="bass-value" for="bass">--</output></div>
-              <input
-                class="range"
-                id="bass"
-                type="range"
-                min="-6"
-                max="6"
-                value="0"
-                data-setting="bass"
-                disabled
-              />
-              <div class="range-labels"><span>−6</span><span>0</span><span>+6</span></div>
-            </div>
-            <div class="tone-control">
-              <div><label for="treble">Treble</label><output id="treble-value" for="treble">--</output></div>
-              <input
-                class="range"
-                id="treble"
-                type="range"
-                min="-6"
-                max="6"
-                value="0"
-                data-setting="treble"
-                disabled
-              />
-              <div class="range-labels"><span>−6</span><span>0</span><span>+6</span></div>
-            </div>
-          </section>
-          <section class="panel effects-panel" aria-labelledby="effects-heading">
-            <div class="section-top">
-              <div>
-                <p class="eyebrow">THE FINISHING TOUCHES</p>
-                <h2 id="effects-heading">Sound effects</h2>
-              </div>
-            </div>
-            <div id="effects"></div>
-          </section>
-          <section class="panel profiles-panel" aria-labelledby="profiles-heading">
-            <div class="section-top">
-              <div>
-                <p class="eyebrow">TUNED TO YOUR ROOM</p>
-                <h2 id="profiles-heading">AI Sonic-Adaptation</h2>
-              </div>
-            </div>
-            <p class="panel-copy">Switch between the calibration profiles already saved on your soundbar.</p>
-            <div id="profiles" class="profile-grid"></div>
-            <p class="footnote">
-              Create new room calibrations in TCL Home. Its measurement service runs in TCL's cloud.
-            </p>
-          </section>
-        </div>
-        <details class="details-panel">
-          <summary><span>Device &amp; connection details</span><span class="details-plus">+</span></summary>
-          <div class="details-content">
-            <div class="device-details">
-              <div><span>Model</span><strong>TCL S55H</strong></div>
-              <div><span>Firmware reported by device</span><strong id="firmware">--</strong></div>
-              <div><span>Last device report</span><strong id="last-report">No report yet</strong></div>
-            </div>
-            <div class="detail-actions">
-              <button id="refresh" class="secondary-button" disabled>
-                <svg><use href="#i-refresh" /></svg>Refresh device state</button
-              ><button id="export" class="secondary-button">Export connection log</button
-              ><button id="pairing" class="secondary-button" disabled>Start audio pairing</button>
-            </div>
-            <p class="footnote">
-              Logs stay in this tab until you export them. No account, analytics, or cloud requests.
-            </p>
-            <pre id="log" class="log" aria-label="Connection log">No activity yet.</pre>
-          </div>
-        </details>
-        <details class="details-panel coverage">
-          <summary><span>Feature coverage</span><span class="details-plus">+</span></summary>
-          <div class="details-content">
-            <p>
-              Source, volume, mute, power, playback, six sound modes, bass, treble, S55H effects, and saved
-              calibration profile selection use commands identified in TCL Home 7.1.4.
-            </p>
-            <p>
-              New room calibration, calibration names stored in your TCL account, firmware downloads and
-              updates, device sharing, and TCL room/account management still require TCL Home. Firmware
-              version is readable here. LED color controls and advanced channel EQ belong to other models in
-              the APK and are not exposed for this S55H profile.
-            </p>
-            <p>
-              State and firmware reads have been verified on an S55H; individual controls still need physical
-              testing. A command being sent does not prove a setting changed; selected controls reflect device
-              reports.
-            </p>
-          </div>
-        </details>
       </main>
-      <footer>
-        <span>YOUR SOUND. YOUR SPACE.</span>
+      <footer class="utility-bar">
         <div>
-          <span id="footer-mode">Independent TCL S55H remote</span><span class="footer-dot">·</span
-          ><button id="demo" class="quiet-button">Preview controls</button>
+          <button id="help-toggle" aria-haspopup="dialog" aria-expanded="false">Connection help</button
+          ><span>·</span
+          ><button id="details-toggle" aria-haspopup="dialog">Device &amp; connection details</button>
         </div>
+        <button id="demo">Preview controls</button
+        ><span id="footer-mode" class="sr-only">Local Bluetooth control</span>
       </footer>
     </div>
+    <dialog id="help-panel" aria-labelledby="help-heading">
+      <div class="dialog-heading">
+        <h2 id="help-heading">Connection help</h2>
+        <button data-close-dialog aria-label="Close connection help">×</button>
+      </div>
+      <p>
+        Use Chrome or Edge on Windows with Bluetooth enabled. Turn on the soundbar, click Connect, and choose
+        <code>tcl_...S55H...</code>.
+      </p>
+      <p>
+        If it does not appear, turn Bluetooth fully off on your phone and restart the soundbar. The phone app
+        may keep its control connection active.
+      </p>
+      <p>
+        Bluetooth control is separate from audio pairing. You can control the soundbar while using HDMI,
+        Optical, or AUX.
+      </p>
+      <label class="check-label"
+        ><input type="checkbox" id="show-all" /> Show all Bluetooth LE devices in the picker</label
+      >
+    </dialog>
+    <dialog id="details-dialog" aria-labelledby="details-heading">
+      <div class="dialog-heading">
+        <h2 id="details-heading">Device &amp; connection details</h2>
+        <button data-close-dialog aria-label="Close device details">×</button>
+      </div>
+      <dl class="device-details">
+        <div>
+          <dt>Model</dt>
+          <dd>TCL S55H</dd>
+        </div>
+        <div>
+          <dt>Firmware</dt>
+          <dd id="firmware">--</dd>
+        </div>
+        <div>
+          <dt>Last device report</dt>
+          <dd id="last-report">No report yet</dd>
+        </div>
+      </dl>
+      <div class="detail-actions">
+        <button id="refresh" disabled>Refresh device state</button
+        ><button id="export">Export connection log</button
+        ><button id="pairing" disabled>Start audio pairing</button>
+      </div>
+      <pre id="log" class="log" aria-label="Connection log">No activity yet.</pre>
+      <details>
+        <summary>Feature coverage</summary>
+        <p>
+          Source, volume, presets, tone, effects, and saved profile selection have been verified on an S55H.
+          Power and track commands are implemented but have not been physically tested.
+        </p>
+        <p>
+          New room calibration, firmware updates, and TCL account features still require TCL Home. LED
+          brightness has no verified Bluetooth command here, so its remote key is disabled.
+        </p>
+        <p>
+          Selected values follow soundbar reports. Connection logs stay in this tab until you export them.
+        </p>
+      </details>
+    </dialog>
   </body>
 </html>
