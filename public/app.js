@@ -1,6 +1,6 @@
 import { Soundbar } from './bluetooth.js';
 import { PreviewSoundbar } from './demo.js';
-import { SOURCES, MODES } from './protocol.js';
+import { SOURCES, MODES, SETTINGS } from './protocol.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
@@ -10,62 +10,66 @@ let preview = false;
 let busy = false;
 let noticeTimer = null;
 let pending = null;
-
+let adjustment = 'volume';
+const labels = { volume: 'Volume', bass: 'Bass', treble: 'Treble' };
 const effects = [
-  { key: 'night', label: 'Night mode', detail: 'Keep quieter moments clear' },
-  { key: 'surround', label: 'Surround Enhance', detail: 'A wider listening experience' },
-  { key: 'dialogue', label: 'Dialogue Enhance', detail: 'Bring voices forward' },
-  { key: 'dts', label: 'DTS Virtual:X', detail: 'Virtual surround processing' },
+  { key: 'night', label: 'Night mode' },
+  { key: 'surround', label: 'Surround Enhance' },
+  { key: 'dialogue', label: 'Dialogue Enhance' },
+  { key: 'dts', label: 'DTS Virtual:X' },
 ];
 const icon = (name) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
-$('#sources').innerHTML = SOURCES.map(
-  (source) =>
-    '<button class="source-button" data-source="' +
-    source.id +
-    '" aria-pressed="false" disabled>' +
-    icon(source.icon).replace('<svg ', '<svg class="source-icon" ') +
-    '<svg class="source-check" aria-hidden="true"><use href="#i-check"/></svg><strong>' +
-    source.name +
-    '</strong><small>' +
-    source.detail +
-    '</small></button>',
-).join('');
-$('#modes').innerHTML = MODES.map(
-  (mode) =>
-    '<button class="mode-button" data-eq="' +
-    mode.id +
-    '" aria-pressed="false" disabled>' +
-    mode.name +
-    '</button>',
-).join('');
+
+$$('[data-source-list]').forEach((list) => {
+  list.innerHTML = SOURCES.map(
+    (source) =>
+      '<button class="source-button" data-source="' +
+      source.id +
+      '" aria-pressed="false" disabled>' +
+      icon(source.icon).replace('<svg ', '<svg class="source-icon" ') +
+      '<strong>' +
+      source.name +
+      '</strong><small class="sr-only">' +
+      source.detail +
+      '</small></button>',
+  ).join('');
+});
+$$('[data-mode-list]').forEach((list) => {
+  list.innerHTML = MODES.map(
+    (mode) =>
+      '<button class="mode-button" data-eq="' +
+      mode.id +
+      '" aria-pressed="false" disabled>' +
+      mode.name +
+      '</button>',
+  ).join('');
+});
 $('#effects').innerHTML = effects
   .map(
     (effect) =>
-      '<div class="effect-row"><div><strong id="label-' +
-      effect.key +
-      '">' +
+      '<div class="effect-row"><strong>' +
       effect.label +
-      '</strong><small>' +
-      effect.detail +
-      '</small></div><button class="switch" role="switch" aria-checked="false" aria-labelledby="label-' +
-      effect.key +
+      '</strong><button class="switch" role="switch" aria-checked="false" aria-label="' +
+      effect.label +
       '" data-toggle="' +
       effect.key +
       '" data-unknown="true" disabled></button></div>',
   )
   .join('');
-$('#profiles').innerHTML = [0, 1, 2, 3]
-  .map(
-    (id) =>
-      '<button class="profile-button" data-profile="' +
-      id +
-      '" aria-pressed="false" disabled>' +
-      (id === 0 ? 'Default' : 'Sonic ' + id) +
-      '<span>' +
-      (id === 0 ? 'Uncalibrated' : 'Saved profile') +
-      '</span></button>',
-  )
-  .join('');
+$$('[data-profile-list]').forEach((list) => {
+  list.innerHTML = [0, 1, 2, 3]
+    .map(
+      (id) =>
+        '<button class="profile-button" data-profile="' +
+        id +
+        '" aria-pressed="false" disabled>' +
+        (id === 0 ? 'Default' : 'Sonic ' + id) +
+        '<span>' +
+        (id === 0 ? 'Uncalibrated' : 'Saved profile') +
+        '</span></button>',
+    )
+    .join('');
+});
 
 function message(text, kind = '') {
   $('#message').textContent = text;
@@ -74,38 +78,49 @@ function message(text, kind = '') {
 function previewMessage() {
   message('Preview mode · Changes are simulated. No Bluetooth device is connected.', 'preview');
 }
+function setView(view) {
+  view = view === 'remote' ? 'remote' : 'controls';
+  $('#dashboard-view').hidden = view !== 'controls';
+  $('#remote-view').hidden = view !== 'remote';
+  document.body.dataset.view = view;
+  $$('[data-view]').forEach((button) =>
+    button.setAttribute('aria-pressed', String(button.dataset.view === view)),
+  );
+  try {
+    localStorage.setItem('soundbar-view', view);
+  } catch {
+    /* View changes still work without storage. */
+  }
+}
 function render() {
   const state = remote.state;
   const connected = remote.status === 'connected';
+  const connecting = ['connecting', 'identifying'].includes(remote.status);
   const enabled = connected && !busy;
   $('#status-text').textContent = preview
     ? 'Preview mode'
     : connected
       ? 'Connected'
-      : remote.status === 'connecting'
+      : connecting
         ? 'Connecting...'
         : 'Not connected';
   $('#connection-status').className = 'status-pill ' + (preview ? 'preview' : connected ? 'connected' : '');
-  $('#connect').disabled = busy || remote.status === 'connecting';
+  $('#connect').disabled = busy || connecting;
   $('#connect').classList.toggle('disconnect', connected && !preview);
   $('#connect span').textContent = preview
     ? 'Connect real soundbar'
     : connected
       ? 'Disconnect'
-      : remote.status === 'connecting'
+      : connecting
         ? 'Connecting...'
         : 'Connect soundbar';
-  $('#device-description').textContent = preview
-    ? 'A preview. Your soundbar is untouched.'
-    : connected
-      ? 'Connected directly from this browser.'
-      : 'Direct Bluetooth. No account needed.';
   $('#demo').textContent = preview ? 'Exit preview' : 'Preview controls';
   $('#demo').disabled = busy || (!preview && remote.status !== 'disconnected');
-  $('#footer-mode').textContent = preview ? 'Preview · Simulated controls' : 'Independent TCL S55H remote';
+  $('#footer-mode').textContent = preview ? 'Preview · Simulated controls' : 'Local Bluetooth control';
   document.body.classList.toggle('is-preview', preview);
+
   $$(
-    '[data-setting], [data-control], [data-source], [data-eq], [data-toggle], [data-profile], #refresh, #pairing',
+    '[data-setting], [data-control], [data-source], [data-eq], [data-toggle], [data-profile], [data-cycle], [data-remote-step], #refresh, #pairing',
   ).forEach((element) => {
     element.disabled = !enabled;
   });
@@ -124,13 +139,13 @@ function render() {
   );
   $$('[data-profile]').forEach((element) => {
     const id = Number(element.dataset.profile);
+    const caption =
+      id === 0 ? 'Uncalibrated' : state.profiles?.[id - 1] === false ? 'Not configured' : 'Saved profile';
     element.setAttribute('aria-pressed', String(id === state.profile));
-    if (id > 0 && state.profiles?.[id - 1] === false) {
-      element.disabled = true;
-      element.querySelector('span').textContent = 'Not configured';
-    } else {
-      element.querySelector('span').textContent = id === 0 ? 'Uncalibrated' : 'Saved profile';
-    }
+    element.querySelector('span').textContent = caption;
+    element.setAttribute('aria-label', (id === 0 ? 'Default' : 'Sonic ' + id) + ' ' + caption);
+    element.title = caption;
+    if (id > 0 && state.profiles?.[id - 1] === false) element.disabled = true;
   });
   $$('[data-toggle]').forEach((element) => {
     const name = element.dataset.toggle;
@@ -138,25 +153,63 @@ function render() {
     if (element.getAttribute('role') === 'switch') {
       element.setAttribute('aria-checked', String(state[name] === 1));
       element.dataset.unknown = String(!known);
-    } else element.setAttribute('aria-pressed', String(state[name] === 1));
-    // A toggle needs reported state to avoid guessing which action the user intended.
+    } else {
+      element.setAttribute('aria-pressed', String(state[name] === 1));
+      if (name === 'mute' && element.hasAttribute('aria-label'))
+        element.setAttribute('aria-label', state.mute === 1 ? 'Unmute' : 'Mute');
+    }
     element.disabled = !enabled || !known;
   });
   $('#mute span').textContent = state.mute === 1 ? 'Unmute' : 'Mute';
   const activeSource = SOURCES.find((source) => source.id === state.source);
+  const activeMode = MODES.find((mode) => mode.id === state.eq);
   $('#source-summary').textContent = activeSource
     ? activeSource.name + ' selected'
     : connected
       ? 'Waiting for device state'
       : 'Awaiting connection';
-  $('#eq-value').textContent = MODES.find((mode) => mode.id === state.eq)?.name ?? '--';
-  $('#power-text').textContent =
+  $('#eq-value').textContent = activeMode?.name ?? '--';
+  const power =
     ['Standby', 'Powered on', 'Starting...', 'Going to standby...'][state.power] ?? 'Power unknown';
-  $('#power').disabled = !enabled || state.power === 2 || state.power === 3;
-  $('#play-pause').setAttribute('aria-label', state.playing === 1 ? 'Pause' : 'Play');
-  $('#play-pause svg use').setAttribute('href', state.playing === 1 ? '#i-pause' : '#i-play');
-  for (const name of ['previous', 'next', 'playPause'])
-    $('[data-control="' + name + '"]').disabled = !enabled || ![4, 5].includes(state.source);
+  $('#power-text').textContent = power;
+  $$('[data-control="power"]').forEach((element) => {
+    element.disabled = !enabled || state.power === 2 || state.power === 3;
+  });
+  for (const name of ['previous', 'next', 'playPause']) {
+    $$('[data-control="' + name + '"]').forEach((button) => {
+      button.disabled = !enabled || ![4, 5].includes(state.source);
+      if (name === 'playPause') {
+        button.setAttribute('aria-label', state.playing === 1 ? 'Pause' : 'Play');
+        button.querySelector('use').setAttribute('href', state.playing === 1 ? '#i-pause' : '#i-play');
+      }
+    });
+  }
+  $$('[data-cycle]').forEach((button) => {
+    button.disabled = !enabled || state[button.dataset.cycle] === undefined;
+  });
+  $$('[data-adjust]').forEach((button) =>
+    button.setAttribute('aria-pressed', String(button.dataset.adjust === adjustment)),
+  );
+  $$('[data-remote-step]').forEach((button) => {
+    const direction = Number(button.dataset.remoteStep);
+    const value = state[adjustment];
+    const range = SETTINGS[adjustment];
+    button.disabled =
+      !enabled || value === undefined || (direction > 0 ? value >= range.max : value <= range.min);
+    button.setAttribute('aria-label', (direction > 0 ? 'Increase ' : 'Decrease ') + adjustment);
+  });
+  $('#remote-source-value').textContent = activeSource?.name ?? '--';
+  $('#remote-mode-value').textContent = activeMode?.name ?? '--';
+  $('#remote-volume-value').textContent =
+    state.volume === undefined ? '--' : state.volume + ' / 100' + (state.mute === 1 ? ' · Muted' : '');
+  $('#remote-power-value').textContent = power;
+  const adjustedValue = state[adjustment];
+  $('#adjustment-value').textContent =
+    labels[adjustment] +
+    ' ' +
+    (adjustedValue === undefined
+      ? '--'
+      : (adjustment !== 'volume' && adjustedValue > 0 ? '+' : '') + adjustedValue);
   $('#firmware').textContent = state.version ?? '--';
   $('#last-report').textContent = remote.lastReport
     ? new Date(remote.lastReport).toLocaleTimeString()
@@ -209,7 +262,7 @@ async function act(operation, { key, value, label = 'Command' } = {}) {
           message(
             'No confirmation for ' +
               label.toLowerCase() +
-              ' yet. Check the soundbar, refresh its state, or export the connection log.',
+              ' yet. Refresh the device state or export the connection log.',
           );
           pending = null;
         }
@@ -223,8 +276,13 @@ async function act(operation, { key, value, label = 'Command' } = {}) {
     render();
   }
 }
-async function change(key, value, label) {
-  await act(() => remote.setting(key, value), { key, value, label });
+function change(key, value, label) {
+  return act(() => remote.setting(key, value), { key, value, label });
+}
+function runControl(name, label) {
+  const key = name === 'power' ? 'power' : name === 'playPause' ? 'playing' : undefined;
+  const value = key && remote.state[key] !== undefined ? (remote.state[key] === 1 ? 0 : 1) : undefined;
+  return act(() => remote.control(name), { key: value === undefined ? undefined : key, value, label });
 }
 $('#connect').addEventListener('click', async () => {
   if (preview) {
@@ -241,11 +299,11 @@ $('#connect').addEventListener('click', async () => {
   message('Choose the tcl_...S55H... control device in the Bluetooth picker.');
   try {
     await hardware.connect({ showAll: $('#show-all').checked });
-    if (!hardware.lastReport) {
-      message(
-        'Bluetooth connected. Waiting for device reports. If no values appear, refresh or export the connection log.',
-      );
-    } else message('Connected. Controls reflect the last report from your soundbar.');
+    message(
+      hardware.lastReport
+        ? 'Connected. Values follow soundbar reports.'
+        : 'Bluetooth connected. Waiting for device reports.',
+    );
   } catch (error) {
     message(
       error.name === 'NotFoundError'
@@ -258,11 +316,16 @@ $('#connect').addEventListener('click', async () => {
     render();
   }
 });
+$$('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
 $('#help-toggle').addEventListener('click', () => {
-  const expanded = $('#help-toggle').getAttribute('aria-expanded') !== 'true';
-  $('#help-toggle').setAttribute('aria-expanded', String(expanded));
-  $('#help-panel').hidden = !expanded;
+  $('#help-panel').showModal();
+  $('#help-toggle').setAttribute('aria-expanded', 'true');
 });
+$('#help-panel').addEventListener('close', () => $('#help-toggle').setAttribute('aria-expanded', 'false'));
+$('#details-toggle').addEventListener('click', () => $('#details-dialog').showModal());
+$$('[data-close-dialog]').forEach((button) =>
+  button.addEventListener('click', () => button.closest('dialog').close()),
+);
 $('#demo').addEventListener('click', () => {
   clearTimeout(noticeTimer);
   pending = null;
@@ -270,7 +333,7 @@ $('#demo').addEventListener('click', () => {
     remote.disconnect();
     remote = hardware;
     preview = false;
-    message('Ready when you are. Connect your soundbar to begin.');
+    message('Connect your soundbar to begin.');
   } else {
     remote = new PreviewSoundbar();
     bindRemote(remote);
@@ -281,7 +344,11 @@ $('#demo').addEventListener('click', () => {
 });
 $$('[data-source]').forEach((button) =>
   button.addEventListener('click', () =>
-    change('source', Number(button.dataset.source), button.querySelector('strong').textContent),
+    change(
+      'source',
+      Number(button.dataset.source),
+      SOURCES.find((source) => source.id === Number(button.dataset.source)).name,
+    ),
   ),
 );
 $$('[data-eq]').forEach((button) =>
@@ -308,18 +375,51 @@ $$('[data-setting]').forEach((input) => {
     $('#' + input.id + '-value').textContent =
       (input.id !== 'volume' && Number(input.value) > 0 ? '+' : '') + input.value;
   });
-  input.addEventListener('change', () => change(input.dataset.setting, Number(input.value), input.id));
+  input.addEventListener('change', () =>
+    change(input.dataset.setting, Number(input.value), labels[input.dataset.setting]),
+  );
 });
 $$('[data-control]').forEach((button) =>
+  button.addEventListener('click', () =>
+    runControl(button.dataset.control, button.getAttribute('aria-label')),
+  ),
+);
+$$('[data-adjust]').forEach((button) =>
   button.addEventListener('click', () => {
-    const name = button.dataset.control;
-    const key = name === 'power' ? 'power' : name === 'playPause' ? 'playing' : undefined;
-    const value = key && remote.state[key] !== undefined ? (remote.state[key] === 1 ? 0 : 1) : undefined;
-    return act(() => remote.control(name), {
-      key: value === undefined ? undefined : key,
-      value,
-      label: button.getAttribute('aria-label'),
-    });
+    adjustment = button.dataset.adjust;
+    render();
+  }),
+);
+$$('[data-remote-step]').forEach((button) =>
+  button.addEventListener('click', () => {
+    const direction = Number(button.dataset.remoteStep);
+    if (adjustment === 'volume') return runControl(direction > 0 ? 'volumeUp' : 'volumeDown', labels.volume);
+    const value = remote.state[adjustment];
+    const spec = SETTINGS[adjustment];
+    if (value !== undefined)
+      return change(
+        adjustment,
+        Math.max(spec.min, Math.min(spec.max, value + direction)),
+        labels[adjustment],
+      );
+  }),
+);
+$$('[data-cycle]').forEach((button) =>
+  button.addEventListener('click', () => {
+    const key = button.dataset.cycle;
+    const choices =
+      key === 'source'
+        ? SOURCES.map((source) => source.id)
+        : key === 'eq'
+          ? MODES.map((mode) => mode.id)
+          : [0, 1, 2, 3].filter((id) => id === 0 || remote.state.profiles?.[id - 1] !== false);
+    const index = choices.indexOf(remote.state[key]);
+    if (index < 0) return;
+    return change(
+      key,
+      choices[(index + 1) % choices.length],
+      key === 'source' ? 'Input' : key === 'eq' ? 'Sound mode' : 'Calibration profile',
+    );
   }),
 );
 $('#refresh').addEventListener('click', () => act(() => remote.refresh(), { label: 'State request' }));
@@ -338,8 +438,12 @@ $('#export').addEventListener('click', () => {
 });
 window.addEventListener('pagehide', () => hardware.disconnect());
 if (!navigator.bluetooth || !globalThis.isSecureContext)
-  message(
-    'For Bluetooth control, open this app in Chrome or Edge at http://localhost:4173. You can preview the controls here.',
-    'error',
-  );
+  message('Use Chrome or Edge at http://localhost:4173 for Bluetooth. Preview is available here.', 'error');
+let initialView = 'controls';
+try {
+  initialView = localStorage.getItem('soundbar-view') ?? initialView;
+} catch {
+  /* Storage is optional. */
+}
+setView(initialView);
 render();

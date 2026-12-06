@@ -6,6 +6,13 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 
 **Hardware status:** verified on the owner's S55H through Chrome: all five sources, volume steps, mute, all six presets, bass, treble, all four effects, and saved Sonic profile selection. State and firmware reads also work. Power/standby and media playback commands are implemented but not physically exercised. This is not a complete replacement for TCL Home: new room calibration and firmware updates still need the official app.
 
+## Views
+
+- **Controls:** a compact panel with input, volume, presets, tone, effects, and saved AI Sonic profiles together. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
+- **Remote:** a handset layout based on the official S55H remote, with a circular volume/playback pad and the original button groups. Source and Sound Mode cycle options; Bass and Treble select what the +/− buttons adjust. Direct input and profile selection remain alongside the handset.
+
+Switch views without reconnecting. The selected view is remembered locally. The LED key is disabled because a verified S55H Bluetooth brightness command is not available. Connection help and logs open in dialogs.
+
 ## Run on Windows
 
 Install Node.js 22 or newer, then:

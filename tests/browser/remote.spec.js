@@ -4,6 +4,7 @@ async function mockBluetooth(page, { failure = false, noReports = false } = {}) 
   await page.addInitScript(
     ({ failure, noReports }) => {
       window.testWrites = [];
+      window.testPickerCount = 0;
       let state = {
         volume: 24,
         source: 1,
@@ -108,6 +109,7 @@ async function mockBluetooth(page, { failure = false, noReports = false } = {}) 
         configurable: true,
         value: {
           async requestDevice(options) {
+            window.testPickerCount++;
             window.testPickerOptions = options;
             return device;
           },
@@ -201,8 +203,92 @@ test('works at phone size with no overflow and exports useful diagnostics', asyn
   await page.goto('/');
   await page.getByRole('button', { name: 'Preview controls' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByText('Device & connection details', { exact: true }).click();
+  await page.getByRole('button', { name: 'Device & connection details', exact: true }).click();
   const download = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export connection log' }).click();
   expect((await download).suggestedFilename()).toMatch(/^soundbar-connection-.*\.json$/);
+});
+
+test('everyday controls fit laptop viewports without page scrolling', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Preview controls' }).click();
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 1024, height: 640 },
+  ]) {
+    await page.setViewportSize(size);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+    await expect(page.locator('#profiles')).toBeInViewport();
+    await expect(page.locator('#play-pause')).toBeInViewport();
+    await page.getByRole('button', { name: 'Remote', exact: true }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
+    await expect(page.locator('.handset-brand')).toBeInViewport();
+    await page.getByRole('button', { name: 'Controls', exact: true }).click();
+  }
+});
+
+test('handset and compact view share one connection and reported settings', async ({ page }) => {
+  await mockBluetooth(page);
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Connect soundbar' }).click();
+  await expect(page.locator('#volume-value')).toHaveText('24');
+  await page.getByRole('button', { name: 'Remote', exact: true }).click();
+  const handset = page.locator('.handset');
+  await handset.getByRole('button', { name: 'Next input source' }).click();
+  await expect(page.locator('#remote-source-value')).toHaveText('Optical');
+  await expect(handset.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
+  await handset.getByRole('button', { name: 'Night', exact: true }).click();
+  await expect(handset.getByRole('button', { name: 'Night', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await handset.getByRole('button', { name: 'Bass', exact: true }).click();
+  await handset.getByRole('button', { name: 'Increase bass' }).click();
+  await expect(page.locator('#adjustment-value')).toHaveText('Bass +1');
+  await expect(page.locator('#remote-volume-value')).toHaveText('24 / 100');
+  expect(
+    await page.evaluate(() =>
+      window.testWrites.some((x) => x.join(',') === '82,67,1,1,0,11,0,6,0,4,0,1,0,0'),
+    ),
+  ).toBe(true);
+  await handset.getByRole('button', { name: 'Treble', exact: true }).click();
+  await handset.getByRole('button', { name: 'Decrease treble' }).click();
+  await expect(page.locator('#adjustment-value')).toHaveText('Treble -1');
+  await handset.getByRole('button', { name: 'Next sound mode' }).click();
+  await expect(page.locator('#remote-mode-value')).toHaveText('Movie');
+  await handset.getByRole('button', { name: 'Next saved AI Sonic profile' }).click();
+  await expect(page.locator('#remote-view [data-profile="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await handset.getByRole('button', { name: 'Next saved AI Sonic profile' }).click();
+  await expect(page.locator('#remote-view [data-profile="3"]')).toHaveAttribute('aria-pressed', 'true');
+  await handset.getByRole('button', { name: 'Select Bluetooth input' }).click();
+  await expect(page.locator('#remote-source-value')).toHaveText('Bluetooth');
+  await expect(handset.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();
+  await expect(handset.getByRole('button', { name: 'LED brightness unavailable' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Controls', exact: true }).click();
+  await expect(page.getByRole('switch', { name: 'Night mode' })).toBeChecked();
+  await expect(page.locator('#bass-value')).toHaveText('+1');
+  await expect(page.locator('#treble-value')).toHaveText('-1');
+  await expect(page.locator('#source-summary')).toHaveText('Bluetooth selected');
+  expect(await page.evaluate(() => window.testPickerCount)).toBe(1);
+  await page.getByRole('button', { name: 'Remote', exact: true }).click();
+  await page.evaluate(() => window.disconnectTestDevice());
+  await expect(handset.getByRole('button', { name: 'Next input source' })).toBeDisabled();
+  await expect(handset.getByRole('button', { name: 'Increase treble' })).toBeDisabled();
+  await expect(page.locator('#remote-volume-value')).toHaveText('--');
+});
+
+test('remembers view preference and keeps help out of the control layout', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Remote', exact: true }).click();
+  await page.reload();
+  await expect(page.locator('#remote-view')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Remote', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.getByRole('button', { name: 'Connection help', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Connection help' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog', { name: 'Connection help' })).not.toBeVisible();
+  await expect(page.locator('#remote-view')).toBeVisible();
 });
