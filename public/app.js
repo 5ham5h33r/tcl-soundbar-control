@@ -76,6 +76,7 @@ $$('[data-profile-list]').forEach((list) => {
         '<button class="profile-button" data-profile="' +
         id +
         '" aria-pressed="false" disabled>' +
+        icon(id === 0 ? 'profile-default' : 'profile') +
         (id === 0 ? 'Default' : 'Sonic ' + id) +
         ' <span>' +
         (id === 0 ? 'Uncalibrated' : 'Saved profile') +
@@ -88,9 +89,13 @@ function message(text, kind = '') {
   if ($('#message').textContent === text && $('#message').className === 'message ' + kind) return;
   $('#message').textContent = text;
   $('#message').className = 'message ' + kind;
+  $$('.feedback-inline, .dialog-feedback').forEach((output) => {
+    output.textContent = text;
+    output.dataset.kind = kind;
+  });
 }
 function previewMessage() {
-  message('Preview mode · Changes are simulated. No Bluetooth device is connected.', 'preview');
+  message('Preview mode. Changes are simulated.', 'preview');
 }
 function setView(view) {
   view = view === 'remote' ? 'remote' : 'controls';
@@ -145,10 +150,12 @@ function render() {
         : hardware.auto && hardware.info?.rememberedName
           ? 'Reconnect'
           : 'Connect soundbar';
-  $('#demo').textContent = preview ? 'Exit preview' : 'Preview controls';
+  $('#demo span').textContent = preview ? 'Exit preview' : 'Preview controls';
   $('#demo').disabled = busy || (!preview && !['disconnected'].includes(remote.status));
   $('#footer-mode').textContent = preview ? 'Preview · Simulated controls' : 'Local Bluetooth control';
   document.body.classList.toggle('is-preview', preview);
+  document.body.dataset.link = remote.status;
+  $('.control-surface').setAttribute('aria-busy', String(busy && connected));
 
   $$(
     '[data-setting], [data-control], [data-source], [data-eq], [data-toggle], [data-profile], [data-cycle], [data-remote-step], #refresh, #pairing',
@@ -176,7 +183,15 @@ function render() {
   $$('[data-profile]').forEach((element) => {
     const id = Number(element.dataset.profile);
     const caption =
-      id === 0 ? 'Uncalibrated' : state.profiles?.[id - 1] === false ? 'Not configured' : 'Saved profile';
+      id === 0
+        ? 'Uncalibrated'
+        : state.profiles?.[id - 1] === false
+          ? 'Not configured'
+          : state.profiles?.[id - 1] === true
+            ? 'Saved profile'
+            : connected
+              ? 'Waiting for device'
+              : 'Connect to check';
     element.setAttribute('aria-pressed', String(id === state.profile));
     element.querySelector('span').textContent = caption;
     element.setAttribute('aria-label', (id === 0 ? 'Default' : 'Sonic ' + id) + ' ' + caption);
@@ -199,13 +214,33 @@ function render() {
   $('#mute span').textContent = state.mute === 1 ? 'Unmute' : 'Mute';
   const activeSource = SOURCES.find((source) => source.id === state.source);
   const activeMode = MODES.find((mode) => mode.id === state.eq);
-  $('#listening-source').textContent = activeSource?.name ?? 'No input';
+  $$('#current-source-icon use, #remote-current-source-icon use').forEach((use) =>
+    use.setAttribute('href', '#i-' + (activeSource?.icon ?? 'source')),
+  );
+  $('#current-mode-icon use').setAttribute(
+    'href',
+    '#i-mode-' + (activeMode?.name.toLowerCase() ?? 'standard'),
+  );
+  $('#remote-current-mode-icon use').setAttribute(
+    'href',
+    '#i-mode-' + (activeMode?.name.toLowerCase() ?? 'standard'),
+  );
+  $('#listening-source').textContent =
+    activeSource?.name ?? (connected ? 'Waiting for input' : 'Not connected');
   $('#source-summary').textContent = activeSource
     ? activeSource.name + ' selected'
     : connected
       ? 'Waiting for device state'
       : 'Awaiting connection';
   $('#eq-value').textContent = activeMode?.name ?? '--';
+  $$('.profile-summary').forEach((label) => {
+    label.textContent =
+      state.profile === undefined
+        ? 'Saved calibrations'
+        : state.profile === 0
+          ? 'Default'
+          : 'Sonic ' + state.profile;
+  });
   const power =
     ['Standby', 'Powered on', 'Starting...', 'Going to standby...'][state.power] ?? 'Power unknown';
   $('#power-text').textContent = power;

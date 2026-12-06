@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 import { mockBluetooth } from './helpers/bluetooth.js';
+import { openProfiles, closeProfiles } from './helpers/panels.js';
 
 test('disconnected controls cannot send commands and preview never opens Bluetooth', async ({ page }) => {
   await page.goto('/');
@@ -26,7 +27,9 @@ test('sends exact source packet, reads reports, and exposes tone, EQ, effects, p
   await expect(page.locator('#status-text')).toHaveText('Connected');
   await expect(page.locator('#volume-value')).toHaveText('24');
   await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeDisabled();
+  await openProfiles(page);
   await expect(page.getByRole('button', { name: 'Sonic 2 Not configured' })).toBeDisabled();
+  await closeProfiles(page);
   await page.getByRole('button', { name: 'Bluetooth Wireless audio' }).click();
   await expect(page.locator('#source-summary')).toHaveText('Bluetooth selected');
   await expect(page.locator('#listening-source')).toHaveText('Bluetooth');
@@ -43,11 +46,13 @@ test('sends exact source packet, reads reports, and exposes tone, EQ, effects, p
   await page.locator('#bass').fill('-6');
   await page.locator('#bass').dispatchEvent('change');
   await expect(page.locator('#bass-value')).toHaveText('-6');
+  await openProfiles(page);
   await page.getByRole('button', { name: 'Sonic 1 Saved profile' }).click();
   await expect(page.getByRole('button', { name: 'Sonic 1 Saved profile' })).toHaveAttribute(
     'aria-pressed',
     'true',
   );
+  await closeProfiles(page);
   await page.getByRole('button', { name: 'Mute', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Unmute', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -60,7 +65,7 @@ test('sends exact source packet, reads reports, and exposes tone, EQ, effects, p
   await page.evaluate(() => window.disconnectTestDevice());
   await expect(page.locator('#status-text')).toHaveText('Not connected');
   await expect(page.locator('#bass')).toBeDisabled();
-  await expect(page.locator('#listening-source')).toHaveText('No input');
+  await expect(page.locator('#listening-source')).toHaveText('Not connected');
   await expect(page.locator('.display-muted-state')).toBeHidden();
   expect(errors).toEqual([]);
 });
@@ -106,7 +111,7 @@ test('everyday controls fit laptop viewports without page scrolling', async ({ p
   ]) {
     await page.setViewportSize(size);
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
-    await expect(page.locator('#profiles')).toBeInViewport();
+    await expect(page.getByRole('button', { name: /^AI Sonic profiles/ })).toBeInViewport();
     await expect(page.locator('#play-pause')).toBeInViewport();
     await page.getByRole('button', { name: 'Remote', exact: true }).click();
     expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
@@ -145,9 +150,9 @@ test('handset and compact view share one connection and reported settings', asyn
   await handset.getByRole('button', { name: 'Next sound mode' }).click();
   await expect(page.locator('#remote-mode-value')).toHaveText('Movie');
   await handset.getByRole('button', { name: 'Next saved AI Sonic profile' }).click();
-  await expect(page.locator('#remote-view [data-profile="1"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#remote-view .profile-summary')).toHaveText('Sonic 1');
   await handset.getByRole('button', { name: 'Next saved AI Sonic profile' }).click();
-  await expect(page.locator('#remote-view [data-profile="3"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#remote-view .profile-summary')).toHaveText('Sonic 3');
   await handset.getByRole('button', { name: 'Select Bluetooth input' }).click();
   await expect(page.locator('#remote-source-value')).toHaveText('Bluetooth');
   await expect(handset.getByRole('button', { name: 'Play', exact: true })).toBeEnabled();

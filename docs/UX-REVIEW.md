@@ -91,3 +91,11 @@ The user's visual review found that the prior version still looked generic despi
 - **Low context/offline:** inputs retain visible names alongside icons; range values remain explicit; appearance/density/view changes stay local. This redesign does not introduce any network dependency or change the Bluetooth transport.
 
 The old porcelain/copper palette description above records the earlier pass. DESIGN.md is the current implementation reference. Light now uses white/cool-gray surfaces and Dark uses neutral graphite; amber belongs primarily to the reported volume in the shared dark instrument readout.
+
+## Readability and icons follow-up (0.5.0)
+
+1. Drop-off: primary controls have larger labels/targets and consistent icons. The current input and mode use the same icons in the readout. Unknown source state is explicit.
+2. Assumptions: users may want a narrow phone presentation on a wide laptop. Compact now selects that presentation rather than only reducing padding. Sound options and calibration terms have explanations available on demand.
+3. Edge cases: opening a settings panel sends no commands; changing density preserves the connection and reported values; resizing returns the same controls to their desktop location and restores keyboard focus. Pending or unconfirmed writes remain visible in the active control dialog.
+4. Familiarity: icon-plus-label navigation, larger transport controls, neutral-center tone sliders, and native focused settings panels provide familiar audio interactions. The physical handset is retained.
+5. Low context/offline: all selected vector icons and fonts are local. Empty profiles explain setup in TCL Home. Short Compact windows scroll naturally rather than shrinking controls. Test the actual small-window experience; a zero scanner score is not a design-quality verdict.

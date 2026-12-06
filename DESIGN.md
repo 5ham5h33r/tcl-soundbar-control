@@ -21,11 +21,11 @@ Use semantic tokens in `public/style.css`. These are the main roles:
 | Token        | Light     | Dark      |
 | ------------ | --------- | --------- |
 | `--bg`       | `#eeeff1` | `#191a1d` |
-| `--surface`  | `#ffffff` | `#25262a` |
-| `--inset`    | `#f6f7f8` | `#202125` |
+| `--surface`  | `#ffffff` | `#292b30` |
+| `--inset`    | `#f6f7f8` | `#222429` |
 | `--text`     | `#202124` | `#f0f1f3` |
 | `--muted`    | `#60646c` | `#b2b6bf` |
-| `--border`   | `#d9dce0` | `#41444a` |
+| `--border`   | `#d9dce0` | `#4d515a` |
 | `--selected` | `#e8ebee` | `#3c3e43` |
 | `--focus`    | `#a6401c` | `#ffc398` |
 
@@ -43,23 +43,35 @@ Appearance in the utility bar offers System (default), Light, and Dark. Restore 
 - Group volume, input, and mode inside one instrument readout. The number is intentionally large; page titles remain modest. Readouts represent confirmed device state only.
 - Put the volume slider immediately below the readout with actual minus/plus buttons. Do not draw a fake rotary control or an animated meter without a corresponding interaction or real signal data.
 - Keep mute and power visually subordinate to volume. Show Muted in the readout when the existing reported mute state is active.
-- Inputs use recognizable connector icons, visible labels, and an underline. Sound modes use simple selection dots and names. These controls should not share the same boxed treatment.
-- Tone uses sliders and numeric values. Effects use larger neutral switches with clear labels. Profiles are small, direct choices at the bottom of the adjustment column.
-- Source descriptions and effect explanations remain available to assistive technology; do not repeat generic captions visually under every control. Unavailable profiles keep their accessible labels and title explanations.
+- Inputs use recognizable connector icons, visible labels, and an underline. Sound modes use outline icons and names. These controls should not share the same boxed treatment.
+- Tone uses sliders and numeric values. Effects use larger neutral switches with clear labels. Saved profiles open from a clearly labeled button in the adjustment column.
+- Source descriptions and effect explanations remain available to assistive technology; use the sound-options help panel for fuller explanations. Unavailable profiles keep their accessible labels and title explanations.
 - Integrate connection status with device identity. Keep Controls/Remote and Compact grouped separately from the connection action. Preserve Choose soundbar as a plain recovery action while connecting or retrying.
 - Keep help, diagnostics, preview, and appearance in the utility area. Do not introduce a second settings dashboard.
 
-Use a 1220px maximum shell, 1080px in Compact. Auto expands the instrument and spacing on large windows. Short laptop windows tighten padding before shrinking labels. At 700px and below, place tone/effects below the listening controls, with profiles across the bottom. Inputs remain five recognizable choices; modes use two rows of three on phones. The handset sits beside direct readouts until the window becomes too narrow.
+Use a 1280px maximum shell. Compact explicitly selects the phone-style single-column presentation with a 430px maximum shell, independent of the desktop window width. Auto expands the instrument and spacing on large windows. Short laptop windows tighten padding before shrinking labels. At narrow container widths and in Compact, Sound settings opens the tone/effects controls in a focused dialog. Inputs remain five recognizable choices; modes use two rows of three on phones. The handset sits beside direct readouts until the window becomes too narrow.
 
-Do not hide overflowing content to make a screenshot fit. Preserve normal scrolling at high zoom or unusual sizes. Acceptance viewports are 1280x720, 1024x640, and 390x844 in both views, densities, and appearances. Inspect 1920x1080 as the large-window case.
+Do not hide overflowing content to make a screenshot fit. Preserve normal scrolling at high zoom or unusual sizes. Auto acceptance viewports are 1280x720, 1024x640, and 390x844 in both views and appearances. Compact preserves its phone presentation with no horizontal overflow and allows vertical scrolling in short windows. Inspect 1920x1080 as the large-window case.
 
 ## Typography and components
 
-Use local fonts. Bahnschrift gives the instrument number and input their audio-equipment character; Segoe UI Variable Text handles ordinary controls. The volume number scales from 70px on phones through 88px on normal desktops to 108px on larger windows; short and Compact layouts use 74px. Keep tabular numerals.
+Use local fonts. Bahnschrift gives the instrument number and input their audio-equipment character; Segoe UI Variable Text handles ordinary controls. The volume number uses 64px normally, 52px in short desktop windows, and 56px in the phone presentation. Keep tabular numerals. Essential control labels are 13-15px, with a 16px body base and 12-13px secondary text. Do not trade readability for fitting every setting on one screen.
 
-Control labels are generally 12px on desktops, 11px in smaller layouts. The readout's small uppercase labels are hardware annotations, not a styling rule for all headings. Secondary text should support decisions; remove copy that merely fills empty space.
+Use Lucide 1.88.0 outline SVGs with a consistent 24px viewBox and 1.8px stroke. Standard action icons are 22px; supporting icons are 18px. The model-specific optical connector and handset glyph are original outlines following the same visual style. Source, mode, effects, navigation, Compact, profiles, utilities, and current-state readouts all have visible icons. Keep labels; decorative icons are aria-hidden. Preserve the physical remote's original button arrangement.
 
-Use consistent original connector and action SVGs. Do not mechanically put an icon on every setting. The physical handset's button groups and proportions stay recognizable. Keep the unavailable LED control visibly disabled.
+Main audio controls, navigation, and settings dialogs use 44px targets. The scaled physical handset retains smaller hardware-shaped keys for fidelity, with larger companion controls and the Controls view available. Do not claim that every handset key meets a 44px native-app target.
+
+The input and sound-mode readout icons follow the same confirmed values as their labels. Disconnected input says Not connected; a connected bar with no source report says Waiting for input. Do not label unknown state No input.
+
+Bass and treble have a neutral tick and fill outward from the midpoint. The numeric input ranges and all command values remain unchanged.
+
+Saved AI Sonic profiles open in a focused dialog with readable labels, status captions, and selected state. Empty slots say Not configured; unknown slots say Waiting for device or Connect to check. Explain setup in TCL Home. Sound-option explanations open from the Effects info button.
+
+On narrow containers and in Compact, Tone/Effects move into Sound settings. Keep the same control nodes and handlers when reparenting. On wider layouts they return to the side column. Native dialogs support Escape, focus containment, and focus restoration. Remote input choices open in their own dialog so the companion controls stay readable.
+
+Compact intentionally matches the phone layout, including progressive disclosure. Short windows may scroll vertically; never shrink the controls or clip the page to avoid that. Auto retains the no-scroll target for the documented laptop/phone sizes. Use container size, not viewport width alone, to choose presentation.
+
+Feedback appears near the main controls and inside active control dialogs. Continue using the existing confirmed-state and pending-message logic; presentation changes must not alter command timing, retries, or selection confirmation.
 
 ## Connection and state boundaries
 
@@ -101,3 +113,9 @@ Reject identical feature-card grids, nested tiles, blanket tinted selection boxe
 ## Additional user-requested design guardrail
 
 Apply the [vibecoded-design-tells unslop-ui guidance](https://github.com/JCarterJohnson/vibecoded-design-tells/tree/main/skill) alongside the UI polish prompts. Make explicit product choices rather than swapping one fashionable default for another. Use the scanner as a narrow check and inspect hierarchy, overflow, and visual coherence manually. The user permits reasoned exceptions. Record exceptions for audio conventions, accessibility, or local/offline behavior in [DESIGN-AUDIT.md](docs/DESIGN-AUDIT.md); do not add suppression comments just to get a clean score.
+
+## Additional interaction reference (0.5.0)
+
+The user requested the [Snyk UI/UX skills reference](https://snyk.io/articles/top-claude-skills-ui-ux-engineers/#5-ui-ux-pro-max). Applied the linked [UI/UX Pro Max skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/.claude/skills/ui-ux-pro-max/SKILL.md), its interaction/icon checklist, and targeted searches for touch target size, accessible icon controls, and loading feedback. The actual stack remains vanilla HTML/CSS/JavaScript. The search distinguishes native platform targets from WCAG's web minimum; 44px is this app's comfort target for primary controls, not a universal WCAG claim. Existing audio direction and native offline fonts remain deliberate choices.
+
+Lucide's license is included in public/ICONS-LICENSE.txt and the packaged third-party notices. Ship only selected inline vectors, with no icon/font CDN dependency.
