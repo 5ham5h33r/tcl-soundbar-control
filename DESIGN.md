@@ -1,140 +1,99 @@
 # Soundbar Control design
 
-This file governs the interface for the TCL S55H controller. Use the implemented components and values in [public/style.css](public/style.css), [public/index.html](public/index.html), and [public/layout.js](public/layout.js). Keep protocol behavior and confirmed device state separate from visual decisions.
+This file governs `public/index.html`, `public/style.css`, `public/layout.js`, and the display-only parts of `public/app.js`. Device behavior and confirmed reports are independent of visual decisions.
 
-## Direction and purpose
+## Direction
 
-**Studio control desk.** Help a person change the soundbar's input or sound settings quickly from their laptop. Warm porcelain or charcoal surfaces, a prominent instrument-style volume readout, and a recognizable handset fit an audio device better than a marketing page. The interface should feel calm, precise, and usable while listening.
+**Amplifier front panel.** Help someone see what the S55H is doing and adjust their listening quickly. The signature is one dark instrument readout containing the reported volume, input, and sound mode. Keep everything around it quieter. The physical remote is an alternate presentation of the same state.
 
-| Design dial      | Value  | Reason                                                                                           |
-| ---------------- | ------ | ------------------------------------------------------------------------------------------------ |
-| Visual variance  | 3 / 10 | Stable groups and alignment make frequently used controls easy to find.                          |
-| Motion intensity | 2 / 10 | Immediate interaction feedback is useful; decorative movement distracts from control.            |
-| Auto density     | 5 / 10 | Give larger windows breathing room and condense shorter windows. Compact is deliberately denser. |
+| Design dial     | Value  | Reason                                                                                                    |
+| --------------- | ------ | --------------------------------------------------------------------------------------------------------- |
+| Visual variance | 4 / 10 | Distinct control types and an asymmetric primary/secondary composition, with a stable scan path.          |
+| Motion          | 2 / 10 | Brief state feedback; no decorative movement.                                                             |
+| Auto density    | 5 / 10 | A spacious instrument on larger windows, sensible condensation on laptops, a separate Compact preference. |
 
-The signature is the **hardware control language**: a large reported volume value, restrained input indicators, and the S55H handset's recognizable button arrangement. Keep other surfaces quiet so these controls establish the identity.
+The hierarchy is current listening state, volume adjustment, input selection, sound mode, then tone/effects/profiles. Do not give every setting its own card or equal visual weight.
 
 ## Palette and appearance
 
-**Porcelain / charcoal / copper.** Warm neutral surfaces separate the hardware controls from the page. Copper is the sole interaction accent. Avoid tinting every surface with the accent.
+Use semantic tokens in `public/style.css`. These are the main roles:
 
-| Role / token                     | Light     | Dark      |
-| -------------------------------- | --------- | --------- |
-| Page `--bg`                      | `#f2f0eb` | `#171917` |
-| Panel `--surface`                | `#fffefa` | `#222521` |
-| Inset `--inset`                  | `#f6f4ef` | `#1c1f1c` |
-| Divider `--border`               | `#d7d3ca` | `#464b44` |
-| Main text `--text`               | `#272722` | `#f3f2e9` |
-| Supporting text `--muted`        | `#68665e` | `#b8bcb1` |
-| Accent `--accent`                | `#b14b28` | `#f2ac79` |
-| On accent `--on-accent`          | `#fffdf9` | `#302014` |
-| Selection `--selected`           | `#f7e5d5` | `#453529` |
-| Selected text `--selected-text`  | `#773515` | `#ffdfc2` |
-| Control border `--button-border` | `#8f8c82` | `#757d6f` |
-| Keyboard focus `--focus`         | `#a6401c` | `#ffc398` |
+| Token        | Light     | Dark      |
+| ------------ | --------- | --------- |
+| `--bg`       | `#eeeff1` | `#191a1d` |
+| `--surface`  | `#ffffff` | `#25262a` |
+| `--inset`    | `#f6f7f8` | `#202125` |
+| `--text`     | `#202124` | `#f0f1f3` |
+| `--muted`    | `#60646c` | `#b2b6bf` |
+| `--border`   | `#d9dce0` | `#41444a` |
+| `--selected` | `#e8ebee` | `#3c3e43` |
+| `--focus`    | `#a6401c` | `#ffc398` |
 
-All application colors resolve through semantic tokens in `public/style.css`, including buttons, switches, source selection, dialogs, logs, errors, and preview status. The handset has scoped material colors and stays physically black in both appearances. Keep that exception deliberate. Do not add a dark-only literal to an application component.
+The readout is the same physical material in both appearances: `--display-bg: #171b20`, `--display-text: #f1f3f6`, `--display-muted: #b5becb`, and `--display-volume: #f0b183`. The amber volume number is the main color signature. Links, mute feedback, and keyboard focus can use the existing copper accent; selections and switches otherwise use neutral ink. Avoid spreading amber across every active control.
 
-**Appearance** sits in the utility bar. Offer System (default), Light, and Dark with visible text. Restore the saved choice before first paint using the local `theme.js`; no inline script or CSP exception is needed. System follows OS changes live. Explicit choices override OS changes, persist locally when storage is available, and synchronize across open windows. Invalid/cleared preferences fall back to System. Display preferences must never touch Bluetooth, live soundbar state, view, or density. Swap palettes without crossfading text through unreadable states. Native controls and browser chrome use the resolved color scheme.
+The handset retains its scoped black material colors. These two physical references are intentional exceptions to theme inversion. Do not add arbitrary dark-only colors elsewhere.
 
-Active inputs retain the S55H indicator hues: purple HDMI, yellow Optical, green AUX, cyan USB, and blue Bluetooth. Their light-mode text colors are deeper, with pale backgrounds; dark mode uses lighter text over darker backgrounds. Preserve checkmarks and pressed state so selection does not rely on color.
+Input hues still correspond to the S55H indicators: purple HDMI, yellow Optical, green AUX, cyan USB, blue Bluetooth. Restrict color to the selected input's connector icon. The underline, text weight, and pressed state identify selection independently of color. Do not fill five tiles with different colors.
 
-Use 8px button corners, the existing 18px control-panel/dialog corners, and one soft panel shadow. The handset's modeled black material and rounded outline reference the physical object. Do not spread that material treatment across the whole page.
+Appearance in the utility bar offers System (default), Light, and Dark. Restore the choice before first paint with local `theme.js`. System follows OS changes; explicit choices override them, persist when storage is available, and synchronize across windows. Invalid or cleared storage falls back to System. Swap palettes without fading through low-contrast states. Keep native controls and browser chrome consistent with the resolved appearance.
 
-### Award-winning references
+## Composition
 
-These are selective design interpretations, not a copy of the apps or a claim that our interface has won an award:
+- The main Controls surface has a broad listening panel and a narrower sound-adjustment column. Use background and space to distinguish them, without repeated borders or individual cards.
+- Group volume, input, and mode inside one instrument readout. The number is intentionally large; page titles remain modest. Readouts represent confirmed device state only.
+- Put the volume slider immediately below the readout with actual minus/plus buttons. Do not draw a fake rotary control or an animated meter without a corresponding interaction or real signal data.
+- Keep mute and power visually subordinate to volume. Show Muted in the readout when the existing reported mute state is active.
+- Inputs use recognizable connector icons, visible labels, and an underline. Sound modes use simple selection dots and names. These controls should not share the same boxed treatment.
+- Tone uses sliders and numeric values. Effects use larger neutral switches with clear labels. Profiles are small, direct choices at the bottom of the adjustment column.
+- Source descriptions and effect explanations remain available to assistive technology; do not repeat generic captions visually under every control. Unavailable profiles keep their accessible labels and title explanations.
+- Integrate connection status with device identity. Keep Controls/Remote and Compact grouped separately from the connection action. Preserve Choose soundbar as a plain recovery action while connecting or retrying.
+- Keep help, diagnostics, preview, and appearance in the utility area. Do not introduce a second settings dashboard.
 
-| Reference and verified award                                                                                                                     | Principle used here                                                                                                                                               |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Flighty, Apple Design Award 2023, Interaction](https://developer.apple.com/design/awards/2023/)                                                 | Glanceable current state and conventions borrowed from the physical domain. Keep volume, input, and connection easy to read; retain the handset layout.           |
-| [Crouton, Apple Design Award 2024, Interaction](https://www.apple.com/newsroom/2024/06/apple-announces-winners-of-the-2024-apple-design-awards/) | Clear, low-effort controls that let someone finish the task and return to what they were doing. Keep appearance secondary, labels familiar, and recovery visible. |
-| [Darkroom, Apple Design Award 2020](https://www.apple.com/newsroom/2020/06/apple-honors-eight-developers-with-annual-apple-design-awards/)       | Restrained tool surfaces and precise adjustments for everyday and experienced users. Use neutral panels, consistent sliders, and limited accent color.            |
+Use a 1220px maximum shell, 1080px in Compact. Auto expands the instrument and spacing on large windows. Short laptop windows tighten padding before shrinking labels. At 700px and below, place tone/effects below the listening controls, with profiles across the bottom. Inputs remain five recognizable choices; modes use two rows of three on phones. The handset sits beside direct readouts until the window becomes too narrow.
 
-The porcelain/charcoal/copper palette is our own choice for this audio controller. Do not attribute these exact colors to the reference apps. No third-party app artwork, fonts, or assets are imported.
+Do not hide overflowing content to make a screenshot fit. Preserve normal scrolling at high zoom or unusual sizes. Acceptance viewports are 1280x720, 1024x640, and 390x844 in both views, densities, and appearances. Inspect 1920x1080 as the large-window case.
 
-## Typography and hierarchy
+## Typography and components
 
-Use local fonts; runtime must not depend on downloaded fonts.
+Use local fonts. Bahnschrift gives the instrument number and input their audio-equipment character; Segoe UI Variable Text handles ordinary controls. The volume number scales from 70px on phones through 88px on normal desktops to 108px on larger windows; short and Compact layouts use 74px. Keep tabular numerals.
 
-| Element                     | Implemented treatment                                                                          |
-| --------------------------- | ---------------------------------------------------------------------------------------------- |
-| Device name                 | Bahnschrift / Segoe UI Variable Display fallback, 24px; 21px in Compact                        |
-| Volume value                | Same instrument family, tabular numbers, 44px base; 38/32px in shorter windows, 30px on phones |
-| Main labels                 | Segoe UI Variable Text / system fallback, 14px base, 13px in short or Compact layouts          |
-| Preset and setting controls | 13px base, 12px when condensed                                                                 |
-| Secondary captions          | Generally 10px; visually secondary, never a replacement for the main label                     |
-| Handset labels              | Preserve the existing physical-button proportions                                              |
+Control labels are generally 12px on desktops, 11px in smaller layouts. The readout's small uppercase labels are hardware annotations, not a styling rule for all headings. Secondary text should support decisions; remove copy that merely fills empty space.
 
-The scan order is device/connection, volume, input, then sound settings. Do not add a competing headline, oversized greeting, or promotional paragraph. Keep labels in sentence case.
+Use consistent original connector and action SVGs. Do not mechanically put an icon on every setting. The physical handset's button groups and proportions stay recognizable. Keep the unavailable LED control visibly disabled.
 
-## Layout and density
+## Connection and state boundaries
 
-- Keep the Controls panel as one grouped surface: volume, five inputs, two settings columns, then playback. Avoid a collection of unrelated cards.
-- Auto uses a maximum 1240px shell; Compact uses 1060px. Wider screens gain spacing rather than stretched labels or additional columns.
-- Use the existing spacing variables. Base section padding is `clamp(14px, 2svh, 22px)` vertically and 24px horizontally; Compact reduces these through its own variables.
-- Adapt to window height as well as width. Height rules at 760px and 680px preserve laptop fit; larger windows can enlarge the handset and spacing.
-- Width adjustments at 1000px and 800px reduce chrome. At 580px, retain related settings in two columns and place handset/readouts side by side. Below 350px, allow a simpler vertical flow.
-- Controls/Remote choose presentation; Compact chooses density. Neither may change the soundbar connection or sound settings. Remember both choices independently.
-- Show input and effect descriptions where space allows. Condensed layouts remove secondary visual detail before shrinking main labels. Source descriptions remain available to assistive technology.
-- Keep help, connection preferences, and logs in dialogs. Preserve natural scrolling for unusually small windows and browser zoom; never hide overflowing controls to manufacture a fit.
+Visual work must not alter the Bluetooth transport, protocol, remembered-device behavior, connection functions, or command handlers. Keep those files unchanged in a presentation-only PR. Display bindings may read the same already-confirmed state as other readouts.
 
-The verified no-overflow cases are 1280x720, 1024x640, 1920x1080, and 390x844 in both views and densities. These are acceptance cases, not a promise that every possible window fits without scrolling.
+- Manual selection remains the default and automatic reconnection remains optional.
+- Choose soundbar must remain reachable during pending GATT setup or retries. Only the native chooser already being open or a stopped local host can disable it.
+- A write completing does not confirm a setting. Selected values follow reports.
+- Connection loss clears live values and disables controls. Never replay old setting changes after reconnecting.
+- Preview is visibly marked and never sends hardware commands. Do not show invented track metadata, codec indicators, sound levels, or activity animations.
+- New room calibration, firmware updates, and TCL account workflows still use TCL Home.
 
-## Icons and components
+## Accessibility and motion
 
-Use original, consistent line icons from the SVG sprite. Their jobs are recognition and explanation:
+Use real buttons, switches, ranges, labels, and outputs. Keep pressed/checked states, visible focus, dialog focus containment, Escape dismissal, and focus restoration. Preserve visible names in accessible names. Decorative SVGs stay hidden from assistive technology.
 
-- Inputs depict their actual connector or audio route; descriptions distinguish TV, digital, analog, local, and wireless audio.
-- Presets use faders, film, music, microphone, controller, and trophy symbols. Retain visible names.
-- Effects use moon, spatial, speech, and virtual-audio cues. Supporting captions describe purpose without promising unverified acoustic results.
-- Low- and high-frequency waveforms distinguish Bass and Treble. Numeric ranges remain explicit.
-- Power, mute, and playback retain familiar symbols and accessible names.
+Maintain at least 4.5:1 normal-text contrast and a 3:1 intent for meaningful control boundaries/icons. Review both palettes, selected/unselected/disabled states, keyboard access, and state transitions. Enlarged switch hit areas extend beyond the drawn track.
 
-Treat these SVGs as decorative when visible text already labels the action. Do not insert extra illustrations, logo-like badges, or repeated icons just to fill space. Do not copy TCL artwork or imply official affiliation.
+Use brief 140ms background/border feedback and the handset's existing 1px press. Avoid bounce, hover scaling, entrance choreography, looping glows, and decorative blur. Respect reduced motion. Automated axe checks are a useful subset of accessibility validation, not a claim of full conformance.
 
-Retain the physical remote's button groups and shared reported state. Keep unavailable LED control visibly unavailable rather than inventing a command.
+## References and review
 
-## Connection and feedback
+This implements the requested [UI polish pack](https://aiuxplayground.com/prompts/for-ui-polish), especially [editing](https://aiuxplayground.com/prompts/unslop-my-ui), [frontend polish](https://aiuxplayground.com/prompts/polish-frontend-ui), and [standing rules](https://aiuxplayground.com/prompts/create-design-md). The review identified uniform rounded boxes, an equal-weight grid, too many borders, and a weak relationship between volume/input/mode as the main problems. Changing the palette alone did not address them.
 
-First launch uses the manual Bluetooth picker. Automatic reconnection is optional. **Choose soundbar** is a visible recovery action beside connection feedback, outside the live status region.
+Selective award-winning references remain:
 
-Do not disable that recovery action because GATT setup or an automatic retry is pending. It may be disabled while the operating system's chooser is already open or the local host has stopped. Make cancellation, connection progress, and errors explicit.
+| Reference                                                                                                                                        | Applied interpretation                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| [Flighty, Apple Design Award 2023, Interaction](https://developer.apple.com/design/awards/2023/)                                                 | Glanceable current state and familiar physical-domain conventions.        |
+| [Crouton, Apple Design Award 2024, Interaction](https://www.apple.com/newsroom/2024/06/apple-announces-winners-of-the-2024-apple-design-awards/) | Clear, low-effort controls that let people return to their main activity. |
+| [Darkroom, Apple Design Award 2020](https://www.apple.com/newsroom/2020/06/apple-honors-eight-developers-with-annual-apple-design-awards/)       | Restrained tool surfaces and precise adjustments.                         |
 
-Selected settings follow device reports. On connection loss, clear stale values and disable sound controls. Do not replay old setting changes after reconnecting. Preview must remain clearly marked and must not send hardware commands.
+These are our interpretations. The layout, palette, and artwork are original to this controller; do not claim an award or affiliation.
 
-Use plain actions and recovery language: Choose soundbar, Reconnect, Forget soundbar. Explain what to try next when a device is unavailable. Do not expose Bluetooth addresses, protocol codes, or browser flags in the everyday flow.
+Before completing a visual change, inspect both views, both densities, both palettes, and phone/laptop/large-window sizes. Check live/unknown/disconnected state, the manual recovery action, contrast, keyboard recovery, and preservation of control state across display preferences. Run the repository checks. [UX-REVIEW.md](docs/UX-REVIEW.md) applies the user's five questions; [HARDWARE-TEST.md](docs/HARDWARE-TEST.md) records physical evidence separately.
 
-## Motion
-
-Keep the existing 140ms color/border/shadow feedback. A handset key can move down 1px to acknowledge a press. Avoid bounce, elastic motion, hover scaling, entrance choreography, looping glow, and decorative blur.
-
-Honor `prefers-reduced-motion` by disabling transitions and animation. Check readable text contrast throughout transitions, not only in their final states.
-
-## Accessibility acceptance
-
-- Use real buttons, switches, labeled ranges, and outputs. Preserve pressed/checked state and the visible label in the accessible name.
-- Keep decorative SVGs hidden from assistive technology.
-- Keep keyboard focus visible. Dialogs must contain focus, support Escape, and return focus to the opener.
-- Keep state announcements concise and avoid repeatedly announcing unchanged polling results.
-- Maintain at least 4.5:1 normal-text contrast and a 3:1 intent for meaningful control boundaries/icons. Validate active, inactive, disabled, focus, and transition states.
-- Keep controls operable by keyboard and pointer. The switch hit area extends beyond its visual track; do not reduce it.
-- Run the relevant browser checks after UI changes. Passing axe checks does not establish full accessibility conformance.
-
-## Evidence and current assessment
-
-The polish pass removed four observed problems: the generic purple page gradient, text-only preset/effect recognition, the missing visible recovery action during connection retries, and a 4.06:1 segmented-label contrast state during selection transitions.
-
-Current desktop and phone previews have one hierarchy. Input descriptions explain routes; effect captions remain secondary. The phone layout drops those captions and keeps icons with visible names. No extra cards, decorative images, or motion loops are needed.
-
-The targeted layout suite passes five checks covering the recovery action during pending connection, density persistence, shared preview state, viewport fit, and axe checks in both views/densities and both appearances. The separate screenshot audit covers all 16 viewport/view/density combinations listed above. [The five-question UX review](docs/UX-REVIEW.md) records the broader reasoning; [hardware verification](docs/HARDWARE-TEST.md) records physical evidence separately.
-
-Remaining limitations are real: Windows Bluetooth discovery can still fail, very narrow/zoomed layouts can scroll, compact phone labels need first-time-user readability testing, and automated accessibility checks do not replace screen-reader/user testing. New room calibration, firmware updates, and TCL account workflows remain in TCL Home. Do not present them as working local features.
-
-## Standing review rules
-
-Before changing a screen, identify its task, reuse these tokens/components, and check its actual state data. Review both Light and Dark appearances, including System behavior. After changing it, inspect both views and densities, one large and one phone window, keyboard recovery, selected-state contrast, and the manual connection escape route.
-
-Reject purple/indigo page gradients, a new accent for every section, nested feature-card grids, decorative glass, enormous headings, marketing copy, icon-only replacements for unfamiliar actions, and hidden overflow. Do not change soundbar behavior for a visual redesign.
-
-This file applies the requested [UI polish pack](https://aiuxplayground.com/prompts/for-ui-polish), particularly its [taste](https://aiuxplayground.com/prompts/add-taste-to-my-design), [editing](https://aiuxplayground.com/prompts/unslop-my-ui), [frontend polish](https://aiuxplayground.com/prompts/polish-frontend-ui), and [standing design rules](https://aiuxplayground.com/prompts/create-design-md) guidance to this specific controller. It records the implemented design; it is not a copied prompt or a claim of affiliation with Apple, Google, or TCL.
+Reject identical feature-card grids, nested tiles, blanket tinted selection boxes, beige-as-premium defaults, muddy green-gray surfaces, purple gradients, fake audio visualizers, promotional copy, and cosmetic changes to Bluetooth behavior.

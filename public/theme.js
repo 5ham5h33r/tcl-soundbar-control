@@ -16,7 +16,7 @@
     root.classList.add('appearance-changing');
     root.dataset.theme = theme;
     root.dataset.appearance = preference;
-    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#171917' : '#f2f0eb';
+    document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#191a1d' : '#eeeff1';
     const select = document.querySelector('#appearance');
     if (select) select.value = preference;
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('appearance-changing')));

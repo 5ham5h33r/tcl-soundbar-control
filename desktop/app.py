@@ -13,7 +13,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 APP_ID = "tcl-s55h-control"
 PUBLIC = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "public"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -192,9 +192,9 @@ def icon_image():
     from PIL import Image, ImageDraw
     image = Image.new("RGBA", (64, 64))
     draw = ImageDraw.Draw(image)
-    draw.rounded_rectangle((1, 1, 62, 62), radius=15, fill="#453529")
+    draw.rounded_rectangle((1, 1, 62, 62), radius=15, fill="#171b20")
     for x, height in ((16, 12), (24, 24), (32, 38), (40, 24), (48, 12)):
-        draw.rounded_rectangle((x-2, 32-height//2, x+2, 32+height//2), radius=2, fill="#f2ac79")
+        draw.rounded_rectangle((x-2, 32-height//2, x+2, 32+height//2), radius=2, fill="#f0b183")
     return image
 
 

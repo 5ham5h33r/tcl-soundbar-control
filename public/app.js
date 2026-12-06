@@ -199,6 +199,7 @@ function render() {
   $('#mute span').textContent = state.mute === 1 ? 'Unmute' : 'Mute';
   const activeSource = SOURCES.find((source) => source.id === state.source);
   const activeMode = MODES.find((mode) => mode.id === state.eq);
+  $('#listening-source').textContent = activeSource?.name ?? 'No input';
   $('#source-summary').textContent = activeSource
     ? activeSource.name + ' selected'
     : connected
