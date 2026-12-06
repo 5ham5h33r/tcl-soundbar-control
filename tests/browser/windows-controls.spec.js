@@ -27,6 +27,7 @@ test('Compact requests only window resizing and restores Auto without reconnecti
   await page.goto('/');
   await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
   await expect(page.locator('#volume-value')).toHaveText('24');
+  await expect(page.getByRole('button', { name: 'Disconnect', exact: true })).toBeEnabled();
   const before = await page.evaluate(() => JSON.stringify(window.testWrites));
   await page.getByRole('button', { name: 'Compact', exact: true }).click();
   await expect.poll(() => modes.at(-1)).toEqual({ mode: 'compact' });
@@ -46,13 +47,13 @@ test('pending commands preserve focus and brightness, then slide to the reported
   await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
   await expect(page.locator('#eq-value')).toHaveText('Standard');
   await expect(page.locator('#demo')).toBeHidden();
+  const music = page.getByRole('button', { name: 'Music', exact: true });
+  await expect(music).toBeEnabled();
   await page.evaluate(() => {
     window.testPendingWrite = new Promise((resolve) => {
       window.releaseTestWrite = resolve;
     });
   });
-  const music = page.getByRole('button', { name: 'Music', exact: true });
-  await expect(music).toBeEnabled();
   await music.focus();
   await page.keyboard.press('Enter');
   await expect(music).toHaveAttribute('aria-busy', 'true');
