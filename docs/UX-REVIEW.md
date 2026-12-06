@@ -56,7 +56,7 @@ These are interaction references, not claims of equivalent functionality.
 
 The selected references from the requested [UI polish pack](https://aiuxplayground.com/prompts/for-ui-polish) were [Add taste](https://aiuxplayground.com/prompts/add-taste-to-my-design), [Unslop my UI](https://aiuxplayground.com/prompts/unslop-my-ui), and [Polish frontend UI](https://aiuxplayground.com/prompts/polish-frontend-ui). Their relevant checks were choosing one product-specific direction, removing generic decoration, setting a clear type hierarchy, and resolving responsive spacing before adding motion.
 
-The direction is a studio control desk: blue steel surfaces, an ice-blue interaction color, instrument-style volume readout, and source colors tied to the physical soundbar's input LEDs. A flat background replaces the purple gradient. Native Segoe labels favor Windows readability, while Bahnschrift distinguishes the hardware readouts. Motion is limited to brief feedback on hover, focus, and button presses; reduced motion disables transitions.
+The direction is a studio control desk: warm porcelain or charcoal surfaces, a copper interaction color, instrument-style volume readout, and source colors tied to the physical soundbar's input LEDs. A flat background replaces the purple gradient. Native Segoe labels favor Windows readability, while Bahnschrift distinguishes the hardware readouts. Motion is limited to brief feedback on hover, focus, and button presses; reduced motion disables transitions.
 
 The main tradeoff is density. Larger windows gain spacing and profile captions. Shorter laptop windows tighten automatically. Compact additionally narrows the panel and removes secondary profile captions while preserving controls. Phone layouts keep related settings in two columns rather than adding a long stack; at very narrow widths or high zoom, scrolling remains available so content is not clipped.
 
@@ -67,3 +67,15 @@ The browser suite checks permitted-device restoration without a new picker, a fa
 Python tests check loopback file isolation, security headers, app reuse, the dedicated browser profile, the permission feature argument, and browser fallback. The launcher exposes no HTTP soundbar control API. The packaged executable has a self-test for its bundled runtime, tray dependencies, and local assets. Physical verification and its scope are recorded in [HARDWARE-TEST.md](HARDWARE-TEST.md).
 
 Remaining gaps: a code-signing certificate, testing on additional Windows laptops and S55H firmware variants, and usability sessions with people unfamiliar with Bluetooth. Automated accessibility checks cover a useful subset and do not establish complete WCAG conformance.
+
+## Appearance follow-up
+
+The researched award references and their specific application are recorded in [DESIGN.md](../DESIGN.md#award-winning-references). This keeps the existing UI polish guidance and hardware-control direction while replacing the blue steel palette.
+
+- **Drop-off:** a visible Appearance selector works before connecting. System is the default; no appearance setup step is required.
+- **Assumptions:** some people prefer a light workspace, some use the app in a dim room, and some want an explicit choice independent of Windows. All three are supported.
+- **Edge cases:** system appearance changes while open, a saved override after restarting, and blocked/cleared storage have explicit behavior. Appearance changes preserve view, density, and current control state.
+- **Familiarity:** a standard System/Light/Dark selector uses native selection and keyboard behavior. It belongs with secondary preferences rather than displacing source or volume.
+- **Low context/offline:** the label is visible, the choice takes effect immediately, and assets/preferences stay local. No account, network request, or reconnect is involved.
+
+Browser checks cover preference persistence, live system changes, explicit overrides, cross-window synchronization, blocked/invalid storage, state preservation, accessible dialogs, and both appearances in both views and densities. The no-overflow viewport checks run in both palettes. Automated accessibility checks still do not replace user testing.

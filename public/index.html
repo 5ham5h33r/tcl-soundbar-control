@@ -3,10 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#101923" />
+    <meta name="theme-color" content="#f2f0eb" />
     <meta name="description" content="A compact Bluetooth remote for the TCL S55H soundbar." />
     <title>TCL S55H · Soundbar control</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <script src="/theme.js"></script>
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/layout.js"></script>
     <script type="module" src="/app.js"></script>
@@ -446,8 +447,19 @@
           ><span>·</span
           ><button id="details-toggle" aria-haspopup="dialog">Device &amp; connection details</button>
         </div>
-        <button id="demo">Preview controls</button
-        ><span id="footer-mode" class="sr-only">Local Bluetooth control</span>
+        <div class="appearance-tools">
+          <button id="demo">Preview controls</button>
+          <label class="appearance-picker" for="appearance">
+            <svg aria-hidden="true"><use href="#i-light" /></svg>
+            <span>Appearance</span>
+            <select id="appearance">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+        </div>
+        <span id="footer-mode" class="sr-only">Local Bluetooth control</span>
       </footer>
     </div>
     <dialog id="help-panel" aria-labelledby="help-heading">

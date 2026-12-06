@@ -4,7 +4,7 @@ This file governs the interface for the TCL S55H controller. Use the implemented
 
 ## Direction and purpose
 
-**Studio control desk.** Help a person change the soundbar's input or sound settings quickly from their laptop. Blue steel surfaces, a prominent instrument-style volume readout, and a recognizable handset fit an audio device better than a marketing page. The interface should feel calm, precise, and usable while listening.
+**Studio control desk.** Help a person change the soundbar's input or sound settings quickly from their laptop. Warm porcelain or charcoal surfaces, a prominent instrument-style volume readout, and a recognizable handset fit an audio device better than a marketing page. The interface should feel calm, precise, and usable while listening.
 
 | Design dial      | Value  | Reason                                                                                           |
 | ---------------- | ------ | ------------------------------------------------------------------------------------------------ |
@@ -14,26 +14,44 @@ This file governs the interface for the TCL S55H controller. Use the implemented
 
 The signature is the **hardware control language**: a large reported volume value, restrained input indicators, and the S55H handset's recognizable button arrangement. Keep other surfaces quiet so these controls establish the identity.
 
-## Palette
+## Palette and appearance
 
-Use these actual CSS tokens. Add a token only when a new role is needed; do not invent a slightly different blue for each component.
+**Porcelain / charcoal / copper.** Warm neutral surfaces separate the hardware controls from the page. Copper is the sole interaction accent. Avoid tinting every surface with the accent.
 
-| Role / token     | Value     | Use                                                  |
-| ---------------- | --------- | ---------------------------------------------------- |
-| `--bg`           | `#101923` | Flat page background                                 |
-| `--surface`      | `#1d2b38` | Main control panel, remote readouts, dialogs         |
-| `--inset`        | `#192531` | Playback strip                                       |
-| `--border`       | `#3b4b5b` | Group boundaries                                     |
-| `--text`         | `#f1f5f8` | Main labels and values                               |
-| `--muted`        | `#b0bfcc` | Supporting information                               |
-| `--accent`       | `#a7d3fa` | Primary action, sliders, enabled effects             |
-| `--selected`     | `#304e68` | Selected presets and layout choices                  |
-| Segmented labels | `#c4d3de` | Readable even while selection backgrounds transition |
-| Focus outline    | `#c5e6ff` | Keyboard focus                                       |
+| Role / token                     | Light     | Dark      |
+| -------------------------------- | --------- | --------- |
+| Page `--bg`                      | `#f2f0eb` | `#171917` |
+| Panel `--surface`                | `#fffefa` | `#222521` |
+| Inset `--inset`                  | `#f6f4ef` | `#1c1f1c` |
+| Divider `--border`               | `#d7d3ca` | `#464b44` |
+| Main text `--text`               | `#272722` | `#f3f2e9` |
+| Supporting text `--muted`        | `#68665e` | `#b8bcb1` |
+| Accent `--accent`                | `#b14b28` | `#f2ac79` |
+| On accent `--on-accent`          | `#fffdf9` | `#302014` |
+| Selection `--selected`           | `#f7e5d5` | `#453529` |
+| Selected text `--selected-text`  | `#773515` | `#ffdfc2` |
+| Control border `--button-border` | `#8f8c82` | `#757d6f` |
+| Keyboard focus `--focus`         | `#a6401c` | `#ffc398` |
 
-Active input colors follow the S55H's input indicators: HDMI purple `#c7a4ff`, Optical yellow `#edcd83`, AUX green `#9bd9bc`, USB cyan `#89d7e3`, Bluetooth blue `#a0bfff`. Reserve these for input state, with the corresponding dark backgrounds already defined in CSS. Keep the checkmark and pressed state; color alone must not carry selection.
+All application colors resolve through semantic tokens in `public/style.css`, including buttons, switches, source selection, dialogs, logs, errors, and preview status. The handset has scoped material colors and stays physically black in both appearances. Keep that exception deliberate. Do not add a dark-only literal to an application component.
 
-Use 8px button corners, the existing 18px control-panel/dialog corners, and one soft panel shadow. The handset's modeled black material and rounded outline are deliberate references to the physical object. Do not spread that material treatment across the whole page.
+**Appearance** sits in the utility bar. Offer System (default), Light, and Dark with visible text. Restore the saved choice before first paint using the local `theme.js`; no inline script or CSP exception is needed. System follows OS changes live. Explicit choices override OS changes, persist locally when storage is available, and synchronize across open windows. Invalid/cleared preferences fall back to System. Display preferences must never touch Bluetooth, live soundbar state, view, or density. Swap palettes without crossfading text through unreadable states. Native controls and browser chrome use the resolved color scheme.
+
+Active inputs retain the S55H indicator hues: purple HDMI, yellow Optical, green AUX, cyan USB, and blue Bluetooth. Their light-mode text colors are deeper, with pale backgrounds; dark mode uses lighter text over darker backgrounds. Preserve checkmarks and pressed state so selection does not rely on color.
+
+Use 8px button corners, the existing 18px control-panel/dialog corners, and one soft panel shadow. The handset's modeled black material and rounded outline reference the physical object. Do not spread that material treatment across the whole page.
+
+### Award-winning references
+
+These are selective design interpretations, not a copy of the apps or a claim that our interface has won an award:
+
+| Reference and verified award                                                                                                                     | Principle used here                                                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Flighty, Apple Design Award 2023, Interaction](https://developer.apple.com/design/awards/2023/)                                                 | Glanceable current state and conventions borrowed from the physical domain. Keep volume, input, and connection easy to read; retain the handset layout.           |
+| [Crouton, Apple Design Award 2024, Interaction](https://www.apple.com/newsroom/2024/06/apple-announces-winners-of-the-2024-apple-design-awards/) | Clear, low-effort controls that let someone finish the task and return to what they were doing. Keep appearance secondary, labels familiar, and recovery visible. |
+| [Darkroom, Apple Design Award 2020](https://www.apple.com/newsroom/2020/06/apple-honors-eight-developers-with-annual-apple-design-awards/)       | Restrained tool surfaces and precise adjustments for everyday and experienced users. Use neutral panels, consistent sliders, and limited accent color.            |
+
+The porcelain/charcoal/copper palette is our own choice for this audio controller. Do not attribute these exact colors to the reference apps. No third-party app artwork, fonts, or assets are imported.
 
 ## Typography and hierarchy
 
@@ -109,13 +127,13 @@ The polish pass removed four observed problems: the generic purple page gradient
 
 Current desktop and phone previews have one hierarchy. Input descriptions explain routes; effect captions remain secondary. The phone layout drops those captions and keeps icons with visible names. No extra cards, decorative images, or motion loops are needed.
 
-The targeted layout suite passes five checks covering the recovery action during pending connection, density persistence, shared preview state, viewport fit, and axe checks in both views/densities. The separate screenshot audit covers all 16 viewport/view/density combinations listed above. [The five-question UX review](docs/UX-REVIEW.md) records the broader reasoning; [hardware verification](docs/HARDWARE-TEST.md) records physical evidence separately.
+The targeted layout suite passes five checks covering the recovery action during pending connection, density persistence, shared preview state, viewport fit, and axe checks in both views/densities and both appearances. The separate screenshot audit covers all 16 viewport/view/density combinations listed above. [The five-question UX review](docs/UX-REVIEW.md) records the broader reasoning; [hardware verification](docs/HARDWARE-TEST.md) records physical evidence separately.
 
 Remaining limitations are real: Windows Bluetooth discovery can still fail, very narrow/zoomed layouts can scroll, compact phone labels need first-time-user readability testing, and automated accessibility checks do not replace screen-reader/user testing. New room calibration, firmware updates, and TCL account workflows remain in TCL Home. Do not present them as working local features.
 
 ## Standing review rules
 
-Before changing a screen, identify its task, reuse these tokens/components, and check its actual state data. After changing it, inspect both views and densities, one large and one phone window, keyboard recovery, selected-state contrast, and the manual connection escape route.
+Before changing a screen, identify its task, reuse these tokens/components, and check its actual state data. Review both Light and Dark appearances, including System behavior. After changing it, inspect both views and densities, one large and one phone window, keyboard recovery, selected-state contrast, and the manual connection escape route.
 
 Reject purple/indigo page gradients, a new accent for every section, nested feature-card grids, decorative glass, enormous headings, marketing copy, icon-only replacements for unfamiliar actions, and hidden overflow. Do not change soundbar behavior for a visual redesign.
 
