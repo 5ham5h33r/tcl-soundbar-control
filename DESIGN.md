@@ -4,38 +4,34 @@ This file governs `public/index.html`, `public/style.css`, `public/layout.js`, a
 
 ## Direction
 
-**Amplifier front panel.** Help someone see what the S55H is doing and adjust their listening quickly. The signature is one dark instrument readout containing the reported volume, input, and sound mode. Keep everything around it quieter. The physical remote is an alternate presentation of the same state.
+**Amplifier front panel.** Help someone see what the S55H is doing and adjust their listening quickly. The signature is one instrument readout containing the reported volume, input, and sound mode. Keep everything around it quieter. The physical remote is an alternate presentation of the same state.
 
 | Design dial     | Value  | Reason                                                                                                    |
 | --------------- | ------ | --------------------------------------------------------------------------------------------------------- |
 | Visual variance | 4 / 10 | Distinct control types and an asymmetric primary/secondary composition, with a stable scan path.          |
-| Motion          | 2 / 10 | Brief state feedback; no decorative movement.                                                             |
+| Motion          | 2 / 10 | Brief selection and state feedback; no decorative movement.                                               |
 | Auto density    | 5 / 10 | A spacious instrument on larger windows, sensible condensation on laptops, a separate Compact preference. |
 
 The hierarchy is current listening state, volume adjustment, input selection, sound mode, then tone/effects/profiles. Do not give every setting its own card or equal visual weight.
 
 ## Palette and appearance
 
-Use semantic tokens in `public/style.css`. These are the main roles:
+Use Windows Settings as the palette reference, following the user's supplied screenshot and [Microsoft's color guidance](https://learn.microsoft.com/en-us/windows/apps/design/signature-experiences/color). Use neutral surfaces and one restrained blue accent rather than the previous copper/blue-gray scheme. These are bundled app colors, not a promise to read the user's custom Windows accent.
 
 | Token        | Light     | Dark      |
 | ------------ | --------- | --------- |
-| `--bg`       | `#eeeff1` | `#191a1d` |
-| `--surface`  | `#ffffff` | `#292b30` |
-| `--inset`    | `#f6f7f8` | `#222429` |
-| `--text`     | `#202124` | `#f0f1f3` |
-| `--muted`    | `#60646c` | `#b2b6bf` |
-| `--border`   | `#d9dce0` | `#4d515a` |
-| `--selected` | `#e8ebee` | `#3c3e43` |
-| `--focus`    | `#a6401c` | `#ffc398` |
+| `--bg`       | `#f3f3f3` | `#202020` |
+| `--surface`  | `#fbfbfb` | `#2b2b2b` |
+| `--inset`    | `#f6f6f6` | `#272727` |
+| `--border`   | `#d7d7d7` | `#404040` |
+| `--text`     | `#1a1a1a` | `#f5f5f5` |
+| `--muted`    | `#5f5f5f` | `#c5c5c5` |
+| `--accent`   | `#0067c0` | `#60cdff` |
+| `--selected` | `#ffffff` | `#3b3b3b` |
 
-The readout is the same physical material in both appearances: `--display-bg: #171b20`, `--display-text: #f1f3f6`, `--display-muted: #b5becb`, and `--display-volume: #f0b183`. The amber volume number is the main color signature. Links, mute feedback, and keyboard focus can use the existing copper accent; selections and switches otherwise use neutral ink. Avoid spreading amber across every active control.
+The current-state readout follows the appearance: light gray in Light, charcoal in Dark. Volume uses the blue accent. Keep most labels and icons neutral. Source selection now uses the same accent rather than five different LED colors. The handset alone retains its physical remote material colors and original key arrangement.
 
-The handset retains its scoped black material colors. These two physical references are intentional exceptions to theme inversion. Do not add arbitrary dark-only colors elsewhere.
-
-Input hues still correspond to the S55H indicators: purple HDMI, yellow Optical, green AUX, cyan USB, blue Bluetooth. Restrict color to the selected input's connector icon. The underline, text weight, and pressed state identify selection independently of color. Do not fill five tiles with different colors.
-
-Appearance in the utility bar offers System (default), Light, and Dark. Restore the choice before first paint with local `theme.js`. System follows OS changes; explicit choices override them, persist when storage is available, and synchronize across windows. Invalid or cleared storage falls back to System. Swap palettes without fading through low-contrast states. Keep native controls and browser chrome consistent with the resolved appearance.
+Appearance offers System (default), Light, and Dark. Restore it before first paint; explicit choices persist and synchronize across windows. System follows OS light/dark preference. Preserve contrast and avoid fading through low-contrast intermediate palettes.
 
 ## Composition
 
@@ -44,12 +40,12 @@ Appearance in the utility bar offers System (default), Light, and Dark. Restore 
 - Put the volume slider immediately below the readout with actual minus/plus buttons. Do not draw a fake rotary control or an animated meter without a corresponding interaction or real signal data.
 - Keep mute and power visually subordinate to volume. Show Muted in the readout when the existing reported mute state is active.
 - Inputs use recognizable connector icons, visible labels, and an underline. Sound modes use outline icons and names. These controls should not share the same boxed treatment.
-- Tone uses sliders and numeric values. Effects use larger neutral switches with clear labels. Saved profiles open from a clearly labeled button in the adjustment column.
+- Tone uses sliders and numeric values. Effects use larger switches with clear labels and a blue on-state. Saved profiles open from a clearly labeled button in the adjustment column.
 - Source descriptions and effect explanations remain available to assistive technology; use the sound-options help panel for fuller explanations. Unavailable profiles keep their accessible labels and title explanations.
 - Integrate connection status with device identity. Keep Controls/Remote and Compact grouped separately from the connection action. Preserve Choose soundbar as a plain recovery action while connecting or retrying.
-- Keep help, diagnostics, preview, and appearance in the utility area. Do not introduce a second settings dashboard.
+- Keep help, diagnostics, demo, and appearance in the utility area. Do not introduce a second settings dashboard.
 
-Use a 1280px maximum shell. Compact explicitly selects the phone-style single-column presentation with a 430px maximum shell, independent of the desktop window width. Auto expands the instrument and spacing on large windows. Short laptop windows tighten padding before shrinking labels. At narrow container widths and in Compact, Sound settings opens the tone/effects controls in a focused dialog. Inputs remain five recognizable choices; modes use two rows of three on phones. The handset sits beside direct readouts until the window becomes too narrow.
+Use a 1280px maximum shell. Compact selects the phone layout with a 430px maximum shell. In the Windows app it also resizes the actual app window to 460 device-independent pixels wide, bounded by the monitor work area. Leaving Compact restores the prior placement, including maximized state. Keep this independent of Bluetooth and do not reload the page. Browser tabs only change page layout. Auto expands the instrument and spacing on large windows. Short laptop windows tighten padding before shrinking labels. At narrow container widths and in Compact, Sound settings opens the tone/effects controls in a focused dialog. Inputs remain five recognizable choices; modes use two rows of three on phones. The handset sits beside direct readouts until the window becomes too narrow.
 
 Do not hide overflowing content to make a screenshot fit. Preserve normal scrolling at high zoom or unusual sizes. Auto acceptance viewports are 1280x720, 1024x640, and 390x844 in both views and appearances. Compact preserves its phone presentation with no horizontal overflow and allows vertical scrolling in short windows. Inspect 1920x1080 as the large-window case.
 
@@ -67,7 +63,7 @@ Bass and treble have a neutral tick and fill outward from the midpoint. The nume
 
 Saved AI Sonic profiles open in a focused dialog with readable labels, status captions, and selected state. Empty slots say Not configured; unknown slots say Waiting for device or Connect to check. Explain setup in TCL Home. Sound-option explanations open from the Effects info button.
 
-On narrow containers and in Compact, Tone/Effects move into Sound settings. Keep the same control nodes and handlers when reparenting. On wider layouts they return to the side column. Native dialogs support Escape, focus containment, and focus restoration. Remote input choices open in their own dialog so the companion controls stay readable.
+On narrow containers and in Compact, Tone/Effects, including independent reset-to-0 controls, move into Sound settings. Keep the same control nodes and handlers when reparenting. On wider layouts they return to the side column. Native dialogs support Escape, focus containment, and focus restoration. Remote input choices open in their own dialog so the companion controls stay readable.
 
 Compact intentionally matches the phone layout, including progressive disclosure. Short windows may scroll vertically; never shrink the controls or clip the page to avoid that. Auto retains the no-scroll target for the documented laptop/phone sizes. Use container size, not viewport width alone, to choose presentation.
 
@@ -81,7 +77,7 @@ Visual work must not alter the Bluetooth transport, protocol, remembered-device 
 - Choose soundbar must remain reachable during pending GATT setup or retries. Only the native chooser already being open or a stopped local host can disable it.
 - A write completing does not confirm a setting. Selected values follow reports.
 - Connection loss clears live values and disables controls. Never replay old setting changes after reconnecting.
-- Preview is visibly marked and never sends hardware commands. Do not show invented track metadata, codec indicators, sound levels, or activity animations.
+- Demo is visibly marked and never sends hardware commands. Do not show invented track metadata, codec indicators, sound levels, or activity animations.
 - New room calibration, firmware updates, and TCL account workflows still use TCL Home.
 
 ## Accessibility and motion
@@ -90,7 +86,7 @@ Use real buttons, switches, ranges, labels, and outputs. Keep pressed/checked st
 
 Maintain at least 4.5:1 normal-text contrast and a 3:1 intent for meaningful control boundaries/icons. Review both palettes, selected/unselected/disabled states, keyboard access, and state transitions. Enlarged switch hit areas extend beyond the drawn track.
 
-Use brief 140ms background/border feedback and the handset's existing 1px press. Avoid bounce, hover scaling, entrance choreography, looping glows, and decorative blur. Respect reduced motion. Automated axe checks are a useful subset of accessibility validation, not a claim of full conformance.
+Use brief 140ms background/border feedback and the handset's existing 1px press. Segmented selections use one shared surface moving over 200ms; sound-mode selection moves only after a confirmed report. In reduced motion it updates immediately. Switch hover/focus belongs to the 40x22 track, never the entire 44px transparent hit area. Avoid bounce, hover scaling, entrance choreography, looping glows, and decorative blur. Respect reduced motion. Automated axe checks are a useful subset of accessibility validation, not a claim of full conformance.
 
 ## References and review
 
@@ -119,3 +115,11 @@ Apply the [vibecoded-design-tells unslop-ui guidance](https://github.com/JCarter
 The user requested the [Snyk UI/UX skills reference](https://snyk.io/articles/top-claude-skills-ui-ux-engineers/#5-ui-ux-pro-max). Applied the linked [UI/UX Pro Max skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/blob/main/.claude/skills/ui-ux-pro-max/SKILL.md), its interaction/icon checklist, and targeted searches for touch target size, accessible icon controls, and loading feedback. The actual stack remains vanilla HTML/CSS/JavaScript. The search distinguishes native platform targets from WCAG's web minimum; 44px is this app's comfort target for primary controls, not a universal WCAG claim. Existing audio direction and native offline fonts remain deliberate choices.
 
 Lucide's license is included in public/ICONS-LICENSE.txt and the packaged third-party notices. Ship only selected inline vectors, with no icon/font CDN dependency.
+
+## Windows interaction follow-up (0.6.0)
+
+Temporary writes retain readable values, visual contrast, and keyboard focus. Use an accessible temporary lock, block repeat activation while the existing command path is busy, and identify the pending setting locally. Do not dim the whole control surface. Permanent disconnection, unknown state, and unavailable playback/profile choices keep their existing native disabled behavior. Do not fake confirmation or change command serialization/retries.
+
+Bass and Treble each provide a visible reset-arrow/0 shortcut with an explicit accessible name. Reset sends the same existing setting command with value 0 and waits for a report. The demo action says Try demo, explains simulation in its title and Connection help, and is hidden during a real connection.
+
+Native window sizing is a separate loopback UI bridge. It accepts only Compact/Auto with an exact local Origin and a per-launch token. No arbitrary PID, bounds, device commands, or cross-origin requests are accepted. Capture the normal window placement before Compact, persist it through app restarts, and respect monitor scaling and the taskbar work area.

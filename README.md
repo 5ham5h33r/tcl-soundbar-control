@@ -11,11 +11,13 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 - **Controls:** an amplifier-style volume/input/mode readout, direct connector selectors, and a quieter column for tone, effects, and saved AI Sonic profiles. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
 - **Remote:** a handset layout based on the official S55H remote, with a circular volume/playback pad and the original button groups. Source and Sound Mode cycle options; Bass and Treble select what the +/− buttons adjust. The companion panel opens direct input and profile selection in focused dialogs.
 
-The default layout gives larger windows more breathing room and tightens for laptop screens. **Compact** is a separate remembered phone-style layout: a narrow single column with Sound settings in a focused panel, even on a desktop. Short windows can scroll vertically to preserve readable labels and larger targets. Auto is checked without page scrolling at 1280x720, 1024x640, and 390x844 in both views. Compact keeps the same phone-style presentation across devices. At high zoom or smaller heights, scrolling remains available so controls stay readable.
+The default layout gives larger windows more breathing room and tightens for laptop screens. **Compact** resizes the Windows app into a small phone-shaped window and restores the previous size when switched off. It also selects a remembered phone layout: a narrow single column with Sound settings in a focused panel, even on a desktop. Short windows can scroll vertically to preserve readable labels and larger targets. Auto is checked without page scrolling at 1280x720, 1024x640, and 390x844 in both views. Compact keeps the same phone-style presentation across devices. At high zoom or smaller heights, scrolling remains available so controls stay readable.
 
-**Appearance** in the bottom bar offers **System**, **Light**, and **Dark**. Light uses white and cool gray surfaces; Dark uses neutral graphite. An amber volume readout gives both appearances the same audio-equipment character. System follows Windows automatically; an explicit choice is remembered locally. Appearance changes keep your connection and settings intact.
+**Appearance** in the bottom bar offers **System**, **Light**, and **Dark**. Both palettes follow Windows Settings: neutral gray surfaces with restrained blue accents. Light uses a light readout; Dark uses charcoal. System follows Windows automatically; an explicit choice is remembered locally. Appearance changes keep your connection and settings intact.
 
 Sound modes, effects, navigation, utilities, and current-state readouts use consistent outline icons. Main controls use larger labels and 44px targets. **AI Sonic profiles** opens saved calibrations in a dialog; **Sound settings** provides tone/effects in the phone layout.
+
+Controls/Remote, sound modes, and the remote adjustment selector use a sliding selection indicator. The selected sound mode still follows a device report. Each tone row has a reset-to-0 button. Temporary command locks preserve brightness and keyboard focus, with nearby pending feedback; genuinely unavailable controls remain disabled.
 
 Switch views without reconnecting. The selected view is remembered locally. The LED key is disabled because a verified S55H Bluetooth brightness command is not available. Connection help and logs open in dialogs.
 
@@ -37,7 +39,7 @@ If discovery fails, check that the soundbar is on and nearby. Disconnect other c
 
 Bluetooth control is separate from audio pairing. Leave the bar on HDMI eARC, Optical, AUX, or any other input while controlling it. Starting audio pairing from device details may interrupt audio; the app asks first.
 
-Use **Preview controls** to inspect the interface without hardware. Preview mode is marked and never sends commands to a real soundbar.
+Use **Try demo** to explore simulated controls without hardware. **Demo mode** is clearly marked and never sends soundbar commands. The demo entry is hidden while a real soundbar is connected.
 
 ## Browser-only development mode
 
@@ -47,7 +49,7 @@ With Node.js 22 or newer installed:
 npm start
 ```
 
-Open [Soundbar Control](http://localhost:4173) in Chrome or Edge. This mode connects directly through the browser's Bluetooth picker. Optional remembered connections are provided by the Windows executable; this laptop's browser does not expose the permitted-device API needed for that behavior in a standalone web page.
+Open [Soundbar Control](http://localhost:4173) in Chrome or Edge. Compact changes this tab's page layout; automatic window sizing requires the Windows app. This mode connects directly through the browser's Bluetooth picker. Optional remembered connections are provided by the Windows executable; this laptop's browser does not expose the permitted-device API needed for that behavior in a standalone web page.
 
 Browser-only **Connection help** includes **Show all Bluetooth LE devices** for advanced discovery. Unnamed devices require a read-only product check before settings are enabled.
 
@@ -97,7 +99,7 @@ Use feature branches, a pull request, passing CI, and a squash merge into main. 
 
 ## Privacy and independence
 
-The launcher serves app files only on 127.0.0.1. It does not expose a Bluetooth control API over HTTP. All soundbar commands use the existing browser GATT transport.
+The launcher serves app files only on 127.0.0.1. Its limited window-layout endpoint accepts only Compact/Auto, requires a same-origin request and per-launch token, and targets only its own browser app window. It does not expose a Bluetooth control API over HTTP. All soundbar commands use the existing browser GATT transport.
 
 The launcher enables the browser's Bluetooth permission backend in a dedicated profile under `%LOCALAPPDATA%\TCLSoundbarControl\Chrome` (or `Edge`). This provides permitted-device lookup and advertisement watching without changing your normal browser profile or requiring browser-flag setup. The browser stores the Bluetooth grant; the app stores an opaque permitted-device ID, name, reconnect preference, view, density, and appearance locally. **Forget soundbar** clears the saved choice and revokes the browser grant when supported.
 

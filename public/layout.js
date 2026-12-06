@@ -1,11 +1,43 @@
+import { desktopInfo } from './host.js';
+
 // Layout preferences are independent of the soundbar connection.
 const button = document.querySelector('#density-toggle');
 const key = 'soundbar-density';
+let layoutTicket = 0;
+let resizing = Promise.resolve();
+function resizeApp(mode) {
+  const ticket = ++layoutTicket;
+  resizing = resizing
+    .catch(() => {})
+    .then(async () => {
+      const info = await desktopInfo;
+      if (ticket !== layoutTicket || !info?.windowControls) return;
+      const feedback = document.querySelector('#layout-feedback');
+      feedback.hidden = true;
+      try {
+        const response = await fetch('/window-layout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-App-Token': info.windowToken },
+          body: JSON.stringify({ mode }),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'The app window could not be resized.');
+      } catch (error) {
+        if (ticket === layoutTicket) {
+          feedback.textContent = error.message + ' The compact page layout still works.';
+          feedback.hidden = false;
+        }
+      }
+    });
+}
 function apply(value) {
   const compact = value === 'compact';
   document.body.dataset.density = compact ? 'compact' : 'auto';
   button.setAttribute('aria-pressed', String(compact));
-  button.title = compact ? 'Use a layout that adapts to your window' : 'Use the phone-style layout';
+  button.title = compact
+    ? 'Restore the previous window size and Auto layout'
+    : 'Use a small phone-shaped window';
+  resizeApp(compact ? 'compact' : 'auto');
 }
 let initial = 'auto';
 try {

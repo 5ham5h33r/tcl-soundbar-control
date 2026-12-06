@@ -6,13 +6,13 @@ import { openProfiles, closeProfiles } from './helpers/panels.js';
 test('disconnected controls cannot send commands and preview never opens Bluetooth', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'HDMI eARC TV audio' })).toBeDisabled();
-  await page.getByRole('button', { name: 'Preview controls' }).click();
-  await expect(page.locator('#status-text')).toHaveText('Preview mode');
+  await page.getByRole('button', { name: 'Try demo' }).click();
+  await expect(page.locator('#status-text')).toHaveText('Demo mode');
   await page.getByRole('button', { name: 'Bluetooth Wireless audio' }).click();
   await expect(page.locator('#source-summary')).toHaveText('Bluetooth selected');
   await expect(page.locator('#listening-source')).toHaveText('Bluetooth');
-  await expect(page.locator('#message')).toContainText('simulated');
-  await page.getByRole('button', { name: 'Exit preview' }).click();
+  await expect(page.locator('#message')).toContainText('No soundbar commands are sent');
+  await page.getByRole('button', { name: 'Exit demo' }).click();
   await expect(page.locator('#status-text')).toHaveText('Not connected');
   await expect(page.locator('#volume-value')).toHaveText('--');
 });
@@ -94,7 +94,7 @@ test('initial GATT failure cleans up the connection', async ({ page }) => {
 test('works at phone size with no overflow and exports useful diagnostics', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Preview controls' }).click();
+  await page.getByRole('button', { name: 'Try demo' }).click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Device & connection details', exact: true }).click();
   const download = page.waitForEvent('download');
@@ -104,7 +104,7 @@ test('works at phone size with no overflow and exports useful diagnostics', asyn
 
 test('everyday controls fit laptop viewports without page scrolling', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Preview controls' }).click();
+  await page.getByRole('button', { name: 'Try demo' }).click();
   for (const size of [
     { width: 1280, height: 720 },
     { width: 1024, height: 640 },

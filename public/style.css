@@ -6,35 +6,36 @@
   --icon-small: 18px;
   --remote-scale: 1;
   --remote-panel-width: 390px;
-  --display-bg: #171b20;
-  --display-text: #f1f3f6;
-  --display-muted: #b5becb;
-  --display-volume: #f0b183;
-  --bg: #eeeff1;
-  --surface: #ffffff;
-  --inset: #f6f7f8;
-  --border: #d9dce0;
-  --text: #202124;
-  --muted: #60646c;
-  --accent: #b14b28;
-  --selected: #e8ebee;
-  --selected-text: #202124;
-  --button-border: #9399a3;
-  --button-hover: #e7eaee;
-  --focus: #a6401c;
-  --icon: #616b78;
-  --track: #939ba6;
-  --switch-bg: #737e8b;
-  --switch-border: #687481;
-  --switch-thumb: #ffffff;
-  --error: #aa302d;
-  --warning: #88600f;
-  --success: #417044;
-  --source-hdmi: #7041a5;
-  --source-optical: #796006;
-  --source-aux: #286349;
-  --source-usb: #176575;
-  --source-bluetooth: #315a9c;
+  --display-bg: #f9f9f9;
+  --display-text: #1a1a1a;
+  --display-muted: #5f5f5f;
+  --display-volume: #0067c0;
+  --bg: #f3f3f3;
+  --surface: #fbfbfb;
+  --inset: #f6f6f6;
+  --border: #d7d7d7;
+  --text: #1a1a1a;
+  --muted: #5f5f5f;
+  --accent: #0067c0;
+  --on-accent: #ffffff;
+  --selected: #ffffff;
+  --selected-text: #1a1a1a;
+  --button-border: #8a8a8a;
+  --button-hover: #eaeaea;
+  --focus: #005a9e;
+  --icon: #5f5f5f;
+  --track: #8a8a8a;
+  --switch-bg: transparent;
+  --switch-border: #767676;
+  --switch-thumb: #5f5f5f;
+  --error: #b42318;
+  --warning: #805600;
+  --success: #0f6c3c;
+  --source-hdmi: var(--accent);
+  --source-optical: var(--accent);
+  --source-aux: var(--accent);
+  --source-usb: var(--accent);
+  --source-bluetooth: var(--accent);
   font:
     var(--body-size)/1.4 'Segoe UI Variable Text',
     system-ui,
@@ -44,31 +45,31 @@
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #191a1d;
-  --surface: #292b30;
-  --inset: #222429;
-  --border: #4d515a;
-  --text: #f0f1f3;
-  --muted: #b2b6bf;
-  --accent: #f2ac79;
-  --selected: #3c3e43;
-  --selected-text: #f0f1f3;
-  --button-border: #7b838f;
-  --button-hover: #393d44;
-  --focus: #ffc398;
-  --icon: #bac4d2;
-  --track: #747f8e;
-  --switch-bg: #4a5667;
-  --switch-border: #8594a9;
-  --switch-thumb: #e2e8f1;
-  --error: #ffa79c;
-  --warning: #e5c17b;
-  --success: #a3ce9b;
-  --source-hdmi: #cfb0f2;
-  --source-optical: #e6ce82;
-  --source-aux: #9ed5b3;
-  --source-usb: #95d4db;
-  --source-bluetooth: #a9c5f5;
+  --display-bg: #202020;
+  --display-text: #f5f5f5;
+  --display-muted: #c5c5c5;
+  --display-volume: #60cdff;
+  --bg: #202020;
+  --surface: #2b2b2b;
+  --inset: #272727;
+  --border: #404040;
+  --text: #f5f5f5;
+  --muted: #c5c5c5;
+  --accent: #60cdff;
+  --on-accent: #00344d;
+  --selected: #3b3b3b;
+  --selected-text: #ffffff;
+  --button-border: #808080;
+  --button-hover: #353535;
+  --focus: #60cdff;
+  --icon: #c5c5c5;
+  --track: #808080;
+  --switch-bg: transparent;
+  --switch-border: #a0a0a0;
+  --switch-thumb: #d6d6d6;
+  --error: #ffb4ab;
+  --warning: #fce100;
+  --success: #6ccb5f;
 }
 
 * {
@@ -101,7 +102,7 @@ button:hover:not(:disabled) {
 }
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.4;
+  opacity: 0.55;
 }
 button[aria-pressed='true'] {
   color: var(--selected-text);
@@ -234,14 +235,14 @@ h1 > span {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  background: var(--text);
-  color: var(--surface);
+  background: var(--accent);
+  color: var(--on-accent);
   border-radius: 8px;
   padding: 8px 14px;
   font-size: 14px;
 }
 .primary-button:hover:not(:disabled) {
-  background: var(--text);
+  background: var(--accent);
   filter: brightness(0.85);
 }
 .primary-button.disconnect {
@@ -413,14 +414,14 @@ h1 > span {
 .range::-webkit-slider-runnable-track {
   height: 5px;
   border-radius: 4px;
-  background: linear-gradient(to right, var(--text) 0 var(--fill, 0%), var(--track) var(--fill, 0%) 100%);
+  background: linear-gradient(to right, var(--accent) 0 var(--fill, 0%), var(--track) var(--fill, 0%) 100%);
 }
 .range::-moz-range-track {
   height: 3px;
   background: var(--track);
 }
 .range::-moz-range-progress {
-  background: var(--text);
+  background: var(--accent);
   height: 3px;
 }
 .range::-webkit-slider-thumb {
@@ -429,16 +430,16 @@ h1 > span {
   height: 18px;
   border: 2px solid var(--surface);
   border-radius: 50%;
-  background: var(--text);
+  background: var(--accent);
   margin-top: -6.5px;
-  box-shadow: 0 0 0 1px var(--text);
+  box-shadow: 0 0 0 1px var(--accent);
 }
 .range::-moz-range-thumb {
   width: 18px;
   height: 18px;
   border: 2px solid var(--surface);
   border-radius: 50%;
-  background: var(--text);
+  background: var(--accent);
 }
 .range:disabled {
   opacity: 0.35;
@@ -600,7 +601,7 @@ h1 > span {
 }
 .tone-row {
   display: grid;
-  grid-template-columns: 78px minmax(0, 1fr) 28px;
+  grid-template-columns: 72px minmax(48px, 1fr) 24px 44px;
   gap: 8px;
   align-items: center;
   min-height: 44px;
@@ -696,8 +697,8 @@ h1 > span {
   background: transparent;
 }
 .switch[aria-checked='true']::before {
-  background: var(--text);
-  border-color: var(--text);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 .switch[data-unknown='true'] {
   opacity: 0.35;
@@ -1196,7 +1197,7 @@ summary {
 
 .switch[aria-checked='true']::after {
   transform: translateX(18px);
-  background: var(--surface);
+  background: var(--on-accent);
 }
 .tone-range {
   position: relative;
@@ -1216,7 +1217,7 @@ summary {
   background: linear-gradient(
     to right,
     var(--track) 0 min(50%, var(--fill, 50%)),
-    var(--text) min(50%, var(--fill, 50%)) max(50%, var(--fill, 50%)),
+    var(--accent) min(50%, var(--fill, 50%)) max(50%, var(--fill, 50%)),
     var(--track) max(50%, var(--fill, 50%)) 100%
   );
 }
@@ -1956,4 +1957,104 @@ body[data-density='compact'] dialog {
 .remote-readouts dt svg {
   width: 18px;
   height: 18px;
+}
+
+/* Windows Settings uses neutral surfaces and restrained accent states. */
+.switch:hover:not(:disabled),
+.switch:active:not(:disabled) {
+  background: transparent;
+}
+.switch:hover:not(:disabled)::before {
+  border-color: var(--text);
+}
+.switch:focus-visible {
+  outline: none;
+}
+.switch:focus-visible::before {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+button.write-locked,
+input.write-locked {
+  opacity: 1;
+  cursor: progress;
+}
+[aria-busy='true'].mode-button,
+[aria-busy='true'].source-button,
+[aria-busy='true'].tone-reset {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+.tone-reset {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 44px;
+  padding: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.tone-reset svg {
+  width: 18px;
+  height: 18px;
+}
+.layout-feedback {
+  font-size: 13px;
+  color: var(--warning);
+  margin-bottom: 8px;
+}
+.selection-track {
+  position: relative;
+  isolation: isolate;
+  border-radius: 8px;
+}
+.selection-indicator {
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--selected);
+  box-shadow: 0 1px 2px #00000012;
+}
+.selection-track[data-indicator-ready='true'] .selection-indicator {
+  transition:
+    transform 200ms cubic-bezier(0.2, 0, 0, 1),
+    width 200ms,
+    height 200ms;
+}
+.selection-track > button {
+  position: relative;
+}
+.selection-track > button[aria-pressed='true'],
+.selection-track > button[aria-pressed='true']:hover {
+  background: transparent;
+  border-color: transparent;
+}
+.selection-track > button[aria-pressed='true'] {
+  color: var(--text);
+}
+.view-switch.selection-track {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  background: var(--inset);
+}
+.view-switch.selection-track button {
+  justify-content: center;
+  border: 0;
+  white-space: nowrap;
+}
+#demo[hidden],
+.selection-indicator[hidden] {
+  display: none;
+}
+
+.primary-button.disconnect:hover:not(:disabled) {
+  background: var(--button-hover);
 }
