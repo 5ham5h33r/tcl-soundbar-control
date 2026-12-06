@@ -1,0 +1,71 @@
+name: Windows executable
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Check release version
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and app version must match.' }
+      - run: python -m unittest discover -s desktop/tests -v
+      - name: Build Windows app
+        shell: pwsh
+        run: ./scripts/build-windows.ps1
+      - name: Smoke-test bundled runtime and local server
+        shell: pwsh
+        run: |
+          $app = Start-Process -FilePath './dist/TCL-Soundbar-Control.exe' -ArgumentList '--self-test --data-dir .runtime/exe-smoke' -WindowStyle Hidden -PassThru
+          if (-not $app.WaitForExit(60000)) { Stop-Process -Id $app.Id -Force; throw 'EXE smoke test timed out.' }
+          if ($app.ExitCode -ne 0) { throw "EXE smoke test failed: $($app.ExitCode)" }
+          $hash = (Get-FileHash -Algorithm SHA256 ./dist/TCL-Soundbar-Control.exe).Hash.ToLowerInvariant()
+          "$hash  TCL-Soundbar-Control.exe" | Set-Content -Encoding ascii ./dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app
+          path: |
+            dist/TCL-Soundbar-Control.exe
+            dist/THIRD-PARTY-NOTICES.txt
+            dist/SHA256SUMS.txt
+          retention-days: 30
+  verify-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, verify-release]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download tested Windows artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --name windows-app --dir release
+      - name: Publish Windows download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --title "Soundbar Control ${GITHUB_REF_NAME}" --notes-file docs/RELEASE-NOTES.md --verify-tag

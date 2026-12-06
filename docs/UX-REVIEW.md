@@ -1,0 +1,69 @@
+# UX pressure test
+
+This is a design and engineering review using the five questions below. Automated checks and hardware checks are recorded separately; this is not a substitute for observing first-time users.
+
+## 1. Where are users most likely to drop off?
+
+**Downloading and starting the app.** Requiring Node, a terminal, and a remembered URL would block many users. The Windows release is a single executable that opens the browser and keeps a notification-area menu for reopening or exiting. It is unsigned; Windows' unfamiliar-publisher prompt remains a first-launch friction point. Signing needs a publisher certificate and is not implied by a successful build.
+
+**Finding the right Bluetooth device.** Audio pairing and Bluetooth control are different interfaces. The familiar browser picker shows control candidates. Selecting a named S55H validates its control service; choosing an unnamed candidate additionally requires a read-only product check. Several nearby devices still require an explicit choice. Search and connection states give feedback and failures explain what to try. Broad discovery is kept in connection help for browser-only troubleshooting.
+
+**Returning to the app.** The user's explicit soundbar choice is saved locally. The host reconnects on launch and after a dropped link. Browser reloads restore the permitted device without reopening the picker. A manual disconnect pauses reconnection until Reconnect or the next app opening.
+
+**Choosing another control.** Input, presets, tone, effects, and profiles share one view. Adaptive spacing uses the available window size; a remembered Compact toggle provides a denser alternative. Help and diagnostics use dialogs. The remote view shares the same connection and state.
+
+## 2. What assumptions might not be true?
+
+| Assumption                                                   | Design response                                                                                                                                                                                             |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chrome can reopen an approved device on every laptop         | The current laptop does not expose getDevices. The Windows launcher uses an app-owned Chrome/Edge profile with the Bluetooth permission backend enabled; ordinary browser-only mode may still use a picker. |
+| Closing TCL Home releases Bluetooth                          | It did not during hardware testing. Help says to turn phone Bluetooth fully off if needed.                                                                                                                  |
+| A successful write means the soundbar changed                | Selected values follow device reports. A missing confirmation produces a message rather than a false success.                                                                                               |
+| There is exactly one soundbar nearby                         | Multiple results require explicit selection.                                                                                                                                                                |
+| Every saved Sonic slot contains a calibration                | Empty slots reported by the bar are disabled. Setup remains in TCL Home.                                                                                                                                    |
+| Familiarity with the physical remote makes every key obvious | Readouts and direct inputs sit beside the handset. The + / - adjustment is explicitly labeled.                                                                                                              |
+| Internet access is available                                 | Runtime assets are served locally and Bluetooth runs in the browser. There are no runtime cloud calls, external fonts, or analytics.                                                                        |
+
+## 3. Three edge cases
+
+1. **The saved soundbar is off, out of range, or Bluetooth is disabled.** Keep its identity, show a reconnecting state with recovery guidance, clear old readouts, disable controls, and retry with backoff. Forget remains available. Reconnection sends state/version queries and does not replay previous settings.
+2. **Two S55H devices appear.** Use the browser's device picker to select the intended control device. Do not connect until a choice is made. If selection is cancelled, keep controls locked and allow another search.
+3. **The desktop host stops while its page is open.** Failed polls clear live values and explain that the executable must be reopened. A stale browser tab cannot keep pretending to control the soundbar.
+
+Additional checks cover corrupt saved preferences, invalid commands, unsupported devices, unavailable profiles, connection loss during a command, phone-sized layouts, and unavailable browser Bluetooth.
+
+## 4. How does the flow compare with three familiar apps?
+
+These are interaction references, not claims of equivalent functionality.
+
+| Reference                                                                  | Familiar expectation                                                              | Applied here / remaining gap                                                                                                                                                         |
+| -------------------------------------------------------------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Apple Home](https://support.apple.com/en-ph/guide/home/hmeb738f98cf/mac)  | Direct accessory controls, with details separated from everyday actions           | The main panel controls one soundbar immediately; device details are in a dialog. Rooms, scenes, and multiple-device dashboards are outside this app's scope.                        |
+| [Google Home](https://support.google.com/googlehome/answer/7072489?hl=en)  | A clear volume slider for the selected device                                     | Large reported volume, step buttons, mute, and a persistent connection status. There is no speaker-group control.                                                                    |
+| [Spotify Now Playing](https://support.spotify.com/al/article/now-playing/) | Familiar previous / play-pause / next controls and a visible playback destination | Standard playback grouping and an explicit current input. Playback is disabled on inputs that do not support it. Song metadata and seeking are unavailable in the verified protocol. |
+
+[Apple's button guidance](https://developer.apple.com/design/human-interface-guidelines/buttons) also informs clear labels, consistent states, and visible progress. Control and Remote use a segmented switch and preserve the user's choice without changing the connection.
+
+## 5. What breaks for low context, zero technical experience, or bad Wi-Fi?
+
+- **Low context:** first launch has one main action, Connect soundbar. No Bluetooth addresses, developer flags, port setup, or protocol terms are required. Help explains why phone Bluetooth may need to be off and why audio pairing is separate.
+- **Zero technical experience:** download and double-click the executable. The browser opens automatically. Forget soundbar and the reconnect preference are in device details. The notification-area menu provides Open and Exit.
+- **Bad Wi-Fi / no internet:** local controls keep working once downloaded. Bluetooth range and a competing phone connection are the relevant failure modes.
+- **Keyboard and screen readers:** real buttons and ranges, programmatic labels, pressed/checked states, visible focus, live feedback, modal focus containment, Escape dismissal, and focus restoration. Selected input has a checkmark as well as color.
+- **Limited space or motion sensitivity:** both views are checked at 1280x720 and 1024x640 without page scrolling; phone layouts avoid horizontal overflow. Reduced-motion preferences are respected. Browser zoom may introduce vertical scrolling to preserve readable controls.
+
+## Visual polish choices
+
+The selected references from the requested [UI polish pack](https://aiuxplayground.com/prompts/for-ui-polish) were [Add taste](https://aiuxplayground.com/prompts/add-taste-to-my-design), [Unslop my UI](https://aiuxplayground.com/prompts/unslop-my-ui), and [Polish frontend UI](https://aiuxplayground.com/prompts/polish-frontend-ui). Their relevant checks were choosing one product-specific direction, removing generic decoration, setting a clear type hierarchy, and resolving responsive spacing before adding motion.
+
+The direction is a studio control desk: blue steel surfaces, an ice-blue interaction color, instrument-style volume readout, and source colors tied to the physical soundbar's input LEDs. A flat background replaces the purple gradient. Native Segoe labels favor Windows readability, while Bahnschrift distinguishes the hardware readouts. Motion is limited to brief feedback on hover, focus, and button presses; reduced motion disables transitions.
+
+The main tradeoff is density. Larger windows gain spacing and profile captions. Shorter laptop windows tighten automatically. Compact additionally narrows the panel and removes secondary profile captions while preserving controls. Phone layouts keep related settings in two columns rather than adding a long stack; at very narrow widths or high zoom, scrolling remains available so content is not clipped.
+
+## Evidence and limits
+
+The browser suite checks permitted-device restoration without a new picker, a failed initial connection, dropped-link recovery, preference changes, forgetting during a reconnect, revoked permissions, host failure, keyboard recovery, and axe accessibility rules on both views, both densities, and device details. Existing tests cover control packets, missing reports, preview isolation, handset behavior, and responsive layouts.
+
+Python tests check loopback file isolation, security headers, app reuse, the dedicated browser profile, the permission feature argument, and browser fallback. The launcher exposes no HTTP soundbar control API. The packaged executable has a self-test for its bundled runtime, tray dependencies, and local assets. Physical verification and its scope are recorded in [HARDWARE-TEST.md](HARDWARE-TEST.md).
+
+Remaining gaps: a code-signing certificate, testing on additional Windows laptops and S55H firmware variants, and usability sessions with people unfamiliar with Bluetooth. Automated accessibility checks cover a useful subset and do not establish complete WCAG conformance.

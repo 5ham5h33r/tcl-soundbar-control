@@ -15,3 +15,11 @@ Automated tests simulate Bluetooth. Complete these checks on the physical bar be
 11. Export diagnostics for any discrepancy. Review logs before sharing.
 
 New room calibration, firmware flashing, and TCL account/room/sharing operations are not implemented. Keep TCL Home for those.
+
+## Windows reconnection verification (2026-12-05)
+
+On the owner's S55H, Chrome received live volume 23 and Bluetooth source reports using the existing GATT transport. Remembered-device restoration was then verified after a page reload and after closing and restarting the browser process, with no additional Bluetooth chooser. No sound settings or audio pairing were changed during these read-only checks.
+
+Initial connection attempts sometimes failed in Windows. Waiting for a fresh advertisement from the permitted device and retrying recovered the link. Runtime UI remains responsive while reconnecting. Bluetooth audio pairing was left connected; a soundbar power cycle was not needed for the successful checks.
+
+These checks do not establish reconnection behavior across every firmware version, every input after a cold power-on, or other Windows adapters. Previously verified source, tone, effects, preset, and profile controls remain documented in README. Power and track commands still need physical verification.

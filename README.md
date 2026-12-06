@@ -1,6 +1,6 @@
 # TCL Soundbar Control
 
-A local web remote for the **TCL S55H**. Open it in Chrome or Edge on Windows and connect directly over Bluetooth LE.
+A local remote for the **TCL S55H**. The Windows app opens controls in your browser, remembers your soundbar, and reconnects over Bluetooth LE. No TCL account or internet connection is needed to use it.
 
 Source selection, volume, mute, power, playback, six sound modes, bass, treble, sound effects, and saved AI Sonic profile selection are implemented from static analysis of TCL Home 7.1.4. No TCL account is required for these controls.
 
@@ -8,38 +8,44 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 
 ## Views
 
-- **Controls:** a compact panel with input, volume, presets, tone, effects, and saved AI Sonic profiles together. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
+- **Controls:** an adaptive panel with input, volume, presets, tone, effects, and saved AI Sonic profiles together. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
 - **Remote:** a handset layout based on the official S55H remote, with a circular volume/playback pad and the original button groups. Source and Sound Mode cycle options; Bass and Treble select what the +/− buttons adjust. Direct input and profile selection remain alongside the handset.
+
+The default layout gives larger windows more breathing room and tightens for laptop screens. **Compact** is a separate remembered density toggle. Both views are checked without page scrolling at 1280x720, 1024x640, and 390x844. At high zoom or smaller heights, scrolling remains available so controls stay readable.
 
 Switch views without reconnecting. The selected view is remembered locally. The LED key is disabled because a verified S55H Bluetooth brightness command is not available. Connection help and logs open in dialogs.
 
-## Run on Windows
+## Download and run on Windows
 
-Install Node.js 22 or newer, then:
+1. Download **[TCL-Soundbar-Control.exe from the latest release](https://github.com/5ham5h33r/tcl-soundbar-control/releases/latest)**.
+2. Double-click it. Chrome opens automatically in an app window; Edge is used if Chrome is unavailable. No Node.js, npm, Python, or installer is required.
+3. Turn on Windows Bluetooth and the soundbar, then click **Connect soundbar**.
+
+Choose the S55H control device once in the Bluetooth picker. The app remembers that explicit choice in its own browser profile. Next time you open it, it reconnects automatically without a browser Bluetooth popup. If several S55H control devices appear, choose yours. Connection preferences and **Forget soundbar** are in **Device & connection details**.
+
+A disconnected soundbar is retried with backoff while automatic reconnection is on. Old values clear and controls lock when the connection drops; reconnecting reads current values without replaying settings. Clicking **Disconnect** pauses reconnection until you click **Reconnect** or open the app again.
+
+The launcher stays in the Windows notification area when its controls window is closed. Right-click its wave icon for **Open soundbar controls** or **Exit**. Closing the controls window releases Bluetooth control; reopening reconnects automatically. Running the executable again reuses the local launcher.
+
+Windows 10/11 x64, Bluetooth LE, and Chrome or Edge are required. The executable is unsigned, so Windows may show an unfamiliar-publisher prompt. Releases include a SHA-256 checksum and dependency license notices. The repository is private; access is required to download its releases.
+
+If discovery fails, check that the soundbar is on and nearby. Disconnect other control pages or TCL Home if they are holding its control connection. Audio pairing can stay connected. Windows sometimes rejects an initial control connection; the app waits for a fresh advertisement and retries without reopening the picker. A fully powered-off bar may need to be woken.
+
+Bluetooth control is separate from audio pairing. Leave the bar on HDMI eARC, Optical, AUX, or any other input while controlling it. Starting audio pairing from device details may interrupt audio; the app asks first.
+
+Use **Preview controls** to inspect the interface without hardware. Preview mode is marked and never sends commands to a real soundbar.
+
+## Browser-only development mode
+
+With Node.js 22 or newer installed:
 
 ```powershell
-cd C:\Users\Shamsheer\Documents\GitHub\tcl-soundbar-control
 npm start
 ```
 
-Open [Soundbar Control](http://localhost:4173) in **Chrome or Edge**. A Windows launcher is also included:
+Open [Soundbar Control](http://localhost:4173) in Chrome or Edge. This mode connects directly through the browser's Bluetooth picker. Automatic remembered connections are provided by the Windows executable; this laptop's browser does not expose the permitted-device API needed for that behavior in a standalone web page.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\Start.ps1
-```
-
-No dependency installation is needed to run the app. The server listens only on the laptop's loopback interface. Stop a foreground server with Ctrl+C.
-
-1. Turn on Windows Bluetooth and the soundbar. Keep the laptop nearby.
-2. Close TCL Home on the phone so it can release its control connection.
-3. Click **Connect soundbar** and choose the control device named like tcl_B14S55H0_....
-4. Select a source or adjust settings. Values update when the soundbar reports them.
-
-Bluetooth control is separate from Bluetooth audio. You can control the bar while listening over HDMI eARC, Optical, or AUX. Starting audio pairing from device details may interrupt audio; the app asks first.
-
-If discovery fails, expand **Connection help** and try **Show all Bluetooth LE devices**. Named devices must identify as S55H. For an unnamed device, the app checks the TCL control service and sends a read-only product-key query; settings stay locked unless the response matches a known S55H variant. If only unknown devices appear, turn Bluetooth fully off on the phone and restart the soundbar; closing the phone app alone did not release advertising during hardware testing. A fully powered-off bar may need to be woken before it advertises.
-
-Use **Preview controls** to inspect the interface without hardware. Preview mode is clearly marked and never opens a Bluetooth connection.
+Browser-only **Connection help** includes **Show all Bluetooth LE devices** for advanced discovery. Unnamed devices require a read-only product check before settings are enabled.
 
 ## Coverage
 
@@ -67,7 +73,19 @@ See [protocol evidence](docs/PROTOCOL.md) and the [hardware test checklist](docs
 ```powershell
 npm ci
 npm run check
+python -m unittest discover -s desktop/tests -v
 ```
+
+Build the Windows executable locally (Python 3.12 x64 required):
+
+```powershell
+./scripts/build-windows.ps1
+./dist/TCL-Soundbar-Control.exe
+```
+
+The build script creates an isolated environment and installs pinned build dependencies. Windows CI runs launcher tests, builds the executable, smoke-tests its bundled runtime and server, and uploads an artifact. Version tags publish that tested artifact as a GitHub Release.
+
+Read the [five-question UX review](docs/UX-REVIEW.md) for the design decisions, familiar-app comparisons, failure cases, and remaining usability gaps.
 
 Tests validate independent APK-derived packet vectors, signed tones, state decoding, stream recovery, GATT serialization, disconnect cleanup, and server isolation. Browser tests exercise a simulated soundbar, missing reports, failed connections, diagnostics export, and a phone viewport. Local browser tests use installed Microsoft Edge; CI installs Playwright Chromium.
 
@@ -75,6 +93,10 @@ Use feature branches, a pull request, passing CI, and a squash merge into main. 
 
 ## Privacy and independence
 
-No TCL credentials, cloud requests, third-party scripts, analytics, or remote fonts are used by the running app. The browser's device picker grants access to the chosen soundbar. Logs are held in memory and exported only on request.
+The launcher serves app files only on 127.0.0.1. It does not expose a Bluetooth control API over HTTP. All soundbar commands use the existing browser GATT transport.
+
+The launcher enables the browser's Bluetooth permission backend in a dedicated profile under `%LOCALAPPDATA%\TCLSoundbarControl\Chrome` (or `Edge`). This provides permitted-device lookup and advertisement watching without changing your normal browser profile or requiring browser-flag setup. The browser stores the Bluetooth grant; the app stores an opaque permitted-device ID, name, reconnect preference, view, and density locally. **Forget soundbar** clears the saved choice and revokes the browser grant when supported.
+
+No TCL credentials, cloud requests, third-party scripts, analytics, or remote fonts are used by the running app. Connection logs remain in memory until the controls window closes and are exported only on request. Diagnostics omit Bluetooth addresses and permission IDs.
 
 This independent project is not affiliated with TCL. APKs and app assets are not redistributed. Runtime interface and protocol code was authored for this project.

@@ -4,3 +4,6 @@ node_modules/
 playwright-report/
 test-results/
 Start.ps1
+.runtime/
+build/
+dist/

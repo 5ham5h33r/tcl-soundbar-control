@@ -66,17 +66,19 @@ export class Soundbar extends EventTarget {
     }
   };
 
-  async connect({ showAll = false } = {}) {
-    if (this.status !== 'disconnected') return;
+  async connect({ showAll = false, device: knownDevice = null } = {}) {
+    if (!['disconnected', 'reconnecting'].includes(this.status)) return;
     if (!globalThis.isSecureContext) throw new Error('Open this app at http://localhost:4173 or over HTTPS.');
     if (!navigator.bluetooth) throw new Error('Use Chrome or Edge on Windows with Bluetooth turned on.');
     // requestDevice is intentionally the first awaited browser operation: it needs the click gesture.
-    const device = await navigator.bluetooth.requestDevice({
-      ...(showAll
-        ? { acceptAllDevices: true }
-        : { filters: [{ namePrefix: 'tcl_' }, { namePrefix: 'TCL' }, { services: [UUID.advertised] }] }),
-      optionalServices: [...UUID.services, UUID.advertised],
-    });
+    const device =
+      knownDevice ??
+      (await navigator.bluetooth.requestDevice({
+        ...(showAll
+          ? { acceptAllDevices: true }
+          : { filters: [{ namePrefix: 'tcl_' }, { namePrefix: 'TCL' }, { services: [UUID.advertised] }] }),
+        optionalServices: [...UUID.services, UUID.advertised],
+      }));
     const unnamed = !device.name || /^(?:unknown(?: device)?|<unknown>)$/i.test(device.name.trim());
     if (!unnamed && !/s55h/i.test(device.name)) {
       throw new Error(
@@ -200,7 +202,7 @@ export class Soundbar extends EventTarget {
         } catch (error) {
           this.log('error', 'Write failed: ' + error.message);
           // Never retry a toggle or playback command automatically.
-          this.disconnect();
+          this.disconnect({ unexpected: true });
           throw error;
         }
         await pause(150);
@@ -222,7 +224,7 @@ export class Soundbar extends EventTarget {
   diagnostics() {
     return {
       app: 'tcl-soundbar-control',
-      version: '0.1.0',
+      version: '0.2.0',
       status: this.status,
       browser: navigator.userAgent,
       bluetoothAvailable: Boolean(navigator.bluetooth),
