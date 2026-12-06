@@ -87,7 +87,7 @@ Build the Windows executable locally (Python 3.12 x64 required):
 
 The build script creates an isolated environment and installs pinned build dependencies. Windows CI runs launcher tests, builds the executable, smoke-tests its bundled runtime and server, and uploads an artifact. Version tags publish that tested artifact as a GitHub Release.
 
-Use [DESIGN.md](DESIGN.md) as the UI source of truth. Read the [five-question UX review](docs/UX-REVIEW.md) for the design decisions, familiar-app comparisons, failure cases, and remaining usability gaps.
+Use [DESIGN.md](DESIGN.md) as the UI source of truth. The [design-tells audit](docs/DESIGN-AUDIT.md) records the additional user-requested guardrail, scanner result, manual review, and deliberate exceptions. Read the [five-question UX review](docs/UX-REVIEW.md) for the design decisions, familiar-app comparisons, failure cases, and remaining usability gaps.
 
 Tests validate independent APK-derived packet vectors, signed tones, state decoding, stream recovery, GATT serialization, disconnect cleanup, and server isolation. Browser tests exercise a simulated soundbar, missing reports, failed connections, diagnostics export, and a phone viewport. Local browser tests use installed Microsoft Edge; CI installs Playwright Chromium.
 

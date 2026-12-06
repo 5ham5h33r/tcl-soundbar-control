@@ -97,3 +97,7 @@ These are our interpretations. The layout, palette, and artwork are original to 
 Before completing a visual change, inspect both views, both densities, both palettes, and phone/laptop/large-window sizes. Check live/unknown/disconnected state, the manual recovery action, contrast, keyboard recovery, and preservation of control state across display preferences. Run the repository checks. [UX-REVIEW.md](docs/UX-REVIEW.md) applies the user's five questions; [HARDWARE-TEST.md](docs/HARDWARE-TEST.md) records physical evidence separately.
 
 Reject identical feature-card grids, nested tiles, blanket tinted selection boxes, beige-as-premium defaults, muddy green-gray surfaces, purple gradients, fake audio visualizers, promotional copy, and cosmetic changes to Bluetooth behavior.
+
+## Additional user-requested design guardrail
+
+Apply the [vibecoded-design-tells unslop-ui guidance](https://github.com/JCarterJohnson/vibecoded-design-tells/tree/main/skill) alongside the UI polish prompts. Make explicit product choices rather than swapping one fashionable default for another. Use the scanner as a narrow check and inspect hierarchy, overflow, and visual coherence manually. The user permits reasoned exceptions. Record exceptions for audio conventions, accessibility, or local/offline behavior in [DESIGN-AUDIT.md](docs/DESIGN-AUDIT.md); do not add suppression comments just to get a clean score.
