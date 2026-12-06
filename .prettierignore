@@ -1,0 +1,6 @@
+.research/
+artifacts/
+node_modules/
+playwright-report/
+test-results/
+Start.ps1
