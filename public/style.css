@@ -1647,7 +1647,7 @@ body[data-density='compact'] .listening-panel {
   .remote-readouts {
     grid-template-columns: 1fr;
     gap: 8px;
-    padding-bottom: 12px;
+    padding-bottom: 8px;
   }
   .remote-readouts > div {
     display: flex;

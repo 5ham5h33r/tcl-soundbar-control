@@ -120,6 +120,7 @@ test('density and view changes preserve the same preview source, volume, and eff
 test('Auto fits target windows and Compact uses a readable phone layout without horizontal overflow', async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await preview(page);
   for (const appearance of ['light', 'dark']) {
     await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption(appearance);
@@ -160,6 +161,18 @@ test('Auto fits target windows and Compact uses a readable phone layout without 
       }
     }
   }
+  // Check a wider fallback font when the Windows UI fonts are unavailable.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await density(page, false);
+  await page.getByRole('button', { name: 'Remote', exact: true }).click();
+  await page.route('**/fallback-font-test.css', (route) =>
+    route.fulfill({
+      contentType: 'text/css',
+      body: 'body, .remote-readouts dd { font-family: Arial, sans-serif; }',
+    }),
+  );
+  await page.addStyleTag({ url: '/fallback-font-test.css' });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
 });
 
 test('both preview views pass accessibility checks in Auto and Compact', async ({ page }) => {
