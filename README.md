@@ -25,7 +25,7 @@ Choose the S55H control device once in the Bluetooth picker. The app remembers t
 
 A disconnected soundbar is retried with backoff only after you opt in to automatic reconnection. Old values clear and controls lock when the connection drops; reconnecting reads current values without replaying settings. Clicking **Disconnect** pauses reconnection until you click **Reconnect** or open the app again.
 
-The launcher stays in the Windows notification area when its controls window is closed. Right-click its wave icon for **Open soundbar controls** or **Exit**. Closing the controls window releases Bluetooth control; reopening returns to manual selection unless you enabled automatic reconnection. Running the executable again reuses the local launcher.
+The launcher stays in the Windows notification area when its controls window is closed. Right-click its wave icon for **Open soundbar controls** or **Exit**. Closing the controls window releases Bluetooth control; reopening returns to manual selection unless you enabled automatic reconnection. Running the executable again brings its existing controls window forward.
 
 Windows 10/11 x64, Bluetooth LE, and Chrome or Edge are required. The executable is unsigned, so Windows may show an unfamiliar-publisher prompt. Releases include a SHA-256 checksum and dependency license notices. The repository is private; access is required to download its releases.
 

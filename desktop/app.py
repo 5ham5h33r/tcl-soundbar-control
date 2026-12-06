@@ -88,9 +88,94 @@ def browser_command(port, data_dir):
             "--app=http://localhost:" + str(port)]
 
 
+
+def _read_instance(data_dir):
+    try:
+        value = json.loads((Path(data_dir) / "instance.json").read_text())
+        return value if isinstance(value, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _browser_process_alive(pid, executable=None):
+    if os.name != "nt" or type(pid) is not int or pid <= 0:
+        return False
+    from ctypes import wintypes
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+    kernel.OpenProcess.restype = wintypes.HANDLE
+    kernel.CloseHandle.argtypes = [wintypes.HANDLE]
+    handle = kernel.OpenProcess(0x1000, False, pid)
+    if not handle:
+        return False
+    try:
+        buffer = ctypes.create_unicode_buffer(32768)
+        size = wintypes.DWORD(len(buffer))
+        query = kernel.QueryFullProcessImageNameW
+        query.argtypes = [wintypes.HANDLE, wintypes.DWORD, wintypes.LPWSTR, ctypes.POINTER(wintypes.DWORD)]
+        if not query(handle, 0, buffer, ctypes.byref(size)):
+            return False
+        actual = Path(buffer.value)
+        return (actual.name.lower() in ("chrome.exe", "msedge.exe")
+                and (executable is None or str(actual).lower() == str(executable).lower()))
+    finally:
+        kernel.CloseHandle(handle)
+
+
+def _focus_browser_window(pid):
+    if os.name != "nt":
+        return False
+    from ctypes import wintypes
+    user = ctypes.WinDLL("user32", use_last_error=True)
+    callback_type = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+    user.EnumWindows.argtypes = [callback_type, wintypes.LPARAM]
+    user.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+    user.IsWindowVisible.argtypes = [wintypes.HWND]
+    user.IsIconic.argtypes = [wintypes.HWND]
+    user.GetWindowTextW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+    user.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
+    user.SetForegroundWindow.argtypes = [wintypes.HWND]
+    matches = []
+
+    @callback_type
+    def visit(window, _parameter):
+        owner = wintypes.DWORD()
+        user.GetWindowThreadProcessId(window, ctypes.byref(owner))
+        if owner.value == pid and user.IsWindowVisible(window):
+            title = ctypes.create_unicode_buffer(512)
+            user.GetWindowTextW(window, title, len(title))
+            if title.value.startswith("TCL S55H"):
+                matches.append(window)
+                return False
+        return True
+
+    user.EnumWindows(visit, 0)
+    if not matches:
+        return False
+    if user.IsIconic(matches[0]):
+        user.ShowWindowAsync(matches[0], 9)
+    user.SetForegroundWindow(matches[0])
+    return True
+
+
 def open_browser(port, data_dir):
-    subprocess.Popen(browser_command(port, data_dir),
-                     creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    command = browser_command(port, data_dir)
+    instance = _read_instance(data_dir)
+    pid = instance.get("browserPid")
+    if _browser_process_alive(pid):
+        if _focus_browser_window(pid):
+            return
+        # A second launch can arrive before the first app window has appeared.
+        import time
+        for _ in range(10):
+            time.sleep(0.1)
+            if _focus_browser_window(pid):
+                return
+    keep_pid = _browser_process_alive(pid, command[0])
+    process = subprocess.Popen(command, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if Path(data_dir).is_dir() and (keep_pid or type(process.pid) is int):
+        instance["browserPid"] = pid if keep_pid else process.pid
+        (Path(data_dir) / "instance.json").write_text(json.dumps(instance))
 
 
 def existing_port(data_dir):
