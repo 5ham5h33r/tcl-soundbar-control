@@ -1,14 +1,16 @@
-import { Soundbar } from './bluetooth.js';
+import { RememberedSoundbar } from './remembered.js';
 import { PreviewSoundbar } from './demo.js';
 import { SOURCES, MODES, SETTINGS } from './protocol.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-const hardware = new Soundbar();
+const hardware = new RememberedSoundbar();
 let remote = hardware;
 let preview = false;
-let busy = false;
+let busy = true;
 let noticeTimer = null;
+let hostTimer = null;
+let hostStopped = false;
 let pending = null;
 let adjustment = 'volume';
 const labels = { volume: 'Volume', bass: 'Bass', treble: 'Treble' };
@@ -64,7 +66,7 @@ $$('[data-profile-list]').forEach((list) => {
         id +
         '" aria-pressed="false" disabled>' +
         (id === 0 ? 'Default' : 'Sonic ' + id) +
-        '<span>' +
+        ' <span>' +
         (id === 0 ? 'Uncalibrated' : 'Saved profile') +
         '</span></button>',
     )
@@ -72,6 +74,7 @@ $$('[data-profile-list]').forEach((list) => {
 });
 
 function message(text, kind = '') {
+  if ($('#message').textContent === text && $('#message').className === 'message ' + kind) return;
   $('#message').textContent = text;
   $('#message').className = 'message ' + kind;
 }
@@ -83,7 +86,7 @@ function setView(view) {
   $('#dashboard-view').hidden = view !== 'controls';
   $('#remote-view').hidden = view !== 'remote';
   document.body.dataset.view = view;
-  $$('[data-view]').forEach((button) =>
+  $$('button[data-view]').forEach((button) =>
     button.setAttribute('aria-pressed', String(button.dataset.view === view)),
   );
   try {
@@ -95,27 +98,43 @@ function setView(view) {
 function render() {
   const state = remote.state;
   const connected = remote.status === 'connected';
-  const connecting = ['connecting', 'identifying'].includes(remote.status);
+  const connecting = ['connecting', 'identifying', 'scanning'].includes(remote.status);
   const enabled = connected && !busy;
+  $('#native-options').hidden = !hardware.remembers;
+  $('#web-help').hidden = hardware.remembers;
+  $('#web-picker-help').hidden = hardware.remembers;
+  $('#native-help').hidden = !hardware.remembers;
+  if (hardware.remembers) {
+    $('#remembered-device').textContent = hardware.info.rememberedName ?? 'No soundbar saved yet';
+    $('#auto-reconnect').checked = hardware.info.autoReconnect !== false;
+    $('#forget-device').disabled = busy || !hardware.info.rememberedName;
+    $('#auto-reconnect').disabled = busy;
+  }
   $('#status-text').textContent = preview
     ? 'Preview mode'
     : connected
       ? 'Connected'
       : connecting
-        ? 'Connecting...'
-        : 'Not connected';
+        ? remote.status === 'scanning'
+          ? 'Searching...'
+          : 'Connecting...'
+        : remote.status === 'reconnecting'
+          ? 'Reconnecting...'
+          : 'Not connected';
   $('#connection-status').className = 'status-pill ' + (preview ? 'preview' : connected ? 'connected' : '');
-  $('#connect').disabled = busy || connecting;
+  $('#connect').disabled = busy || connecting || hardware.restoring || hostStopped;
   $('#connect').classList.toggle('disconnect', connected && !preview);
   $('#connect span').textContent = preview
     ? 'Connect real soundbar'
     : connected
       ? 'Disconnect'
-      : connecting
+      : connecting || hardware.restoring
         ? 'Connecting...'
-        : 'Connect soundbar';
+        : hardware.info?.rememberedName
+          ? 'Reconnect'
+          : 'Connect soundbar';
   $('#demo').textContent = preview ? 'Exit preview' : 'Preview controls';
-  $('#demo').disabled = busy || (!preview && remote.status !== 'disconnected');
+  $('#demo').disabled = busy || (!preview && !['disconnected'].includes(remote.status));
   $('#footer-mode').textContent = preview ? 'Preview · Simulated controls' : 'Local Bluetooth control';
   document.body.classList.toggle('is-preview', preview);
 
@@ -130,6 +149,11 @@ function render() {
       ? (name !== 'volume' && state[name] > 0 ? '+' : '') + state[name]
       : '--';
     if (document.activeElement !== $('#' + name)) $('#' + name).value = known ? state[name] : 0;
+    const slider = $('#' + name);
+    slider.style.setProperty(
+      '--fill',
+      ((Number(slider.value) - Number(slider.min)) / (Number(slider.max) - Number(slider.min))) * 100 + '%',
+    );
   }
   $$('[data-source]').forEach((element) =>
     element.setAttribute('aria-pressed', String(Number(element.dataset.source) === state.source)),
@@ -172,6 +196,7 @@ function render() {
   const power =
     ['Standby', 'Powered on', 'Starting...', 'Going to standby...'][state.power] ?? 'Power unknown';
   $('#power-text').textContent = power;
+  $('#power').setAttribute('aria-label', 'Toggle soundbar power. ' + power);
   $$('[data-control="power"]').forEach((element) => {
     element.disabled = !enabled || state.power === 2 || state.power === 3;
   });
@@ -229,6 +254,8 @@ function bindRemote(instance) {
       pending = null;
       message('Disconnected. Connect again to control your soundbar.');
     }
+    if (instance.remembers && instance.status === 'connected')
+      message('Connected to your saved soundbar. Values follow live device reports.');
     render();
   });
   instance.addEventListener('state', () => {
@@ -291,14 +318,35 @@ $('#connect').addEventListener('click', async () => {
     preview = false;
     render();
   } else if (hardware.status === 'connected') {
-    hardware.disconnect();
+    busy = true;
+    render();
+    try {
+      await hardware.disconnect();
+    } catch (error) {
+      message(error.message, 'error');
+    } finally {
+      busy = false;
+      render();
+    }
     return;
   }
   busy = true;
   render();
-  message('Choose the tcl_...S55H... control device in the Bluetooth picker.');
+  message(
+    hardware.info?.rememberedName
+      ? 'Reconnecting to your saved soundbar...'
+      : 'Choose the tcl_...S55H... control device in the Bluetooth picker.',
+  );
   try {
     await hardware.connect({ showAll: $('#show-all').checked });
+    if (hardware.status !== 'connected') {
+      message(
+        hardware.status === 'reconnecting'
+          ? 'Reconnecting to your saved soundbar...'
+          : 'Not connected. Click Connect soundbar to try again.',
+      );
+      return;
+    }
     message(
       hardware.lastReport
         ? 'Connected. Values follow soundbar reports.'
@@ -316,7 +364,9 @@ $('#connect').addEventListener('click', async () => {
     render();
   }
 });
-$$('[data-view]').forEach((button) => button.addEventListener('click', () => setView(button.dataset.view)));
+$$('button[data-view]').forEach((button) =>
+  button.addEventListener('click', () => setView(button.dataset.view)),
+);
 $('#help-toggle').addEventListener('click', () => {
   $('#help-panel').showModal();
   $('#help-toggle').setAttribute('aria-expanded', 'true');
@@ -372,6 +422,10 @@ $$('[data-toggle]').forEach((button) =>
 );
 $$('[data-setting]').forEach((input) => {
   input.addEventListener('input', () => {
+    input.style.setProperty(
+      '--fill',
+      ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100 + '%',
+    );
     $('#' + input.id + '-value').textContent =
       (input.id !== 'volume' && Number(input.value) > 0 ? '+' : '') + input.value;
   });
@@ -436,9 +490,80 @@ $('#export').addEventListener('click', () => {
   anchor.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-window.addEventListener('pagehide', () => hardware.disconnect());
-if (!navigator.bluetooth || !globalThis.isSecureContext)
-  message('Use Chrome or Edge at http://localhost:4173 for Bluetooth. Preview is available here.', 'error');
+window.addEventListener('pagehide', () => {
+  clearInterval(hostTimer);
+  hardware.stop();
+});
+$('#auto-reconnect').addEventListener('change', async (event) => {
+  try {
+    await hardware.request('preferences', { autoReconnect: event.target.checked });
+  } catch (error) {
+    message(error.message, 'error');
+    render();
+  }
+});
+$('#forget-device').addEventListener('click', async () => {
+  busy = true;
+  render();
+  try {
+    await hardware.request('forget');
+    message('Soundbar forgotten. Click Connect soundbar to choose again.');
+  } catch (error) {
+    message(error.message, 'error');
+  } finally {
+    busy = false;
+    render();
+  }
+});
+async function initialize() {
+  try {
+    const info = await fetch('/app-info.json').then((response) => (response.ok ? response.json() : null));
+    if (info?.browserApp) {
+      let failures = 0;
+      hostTimer = setInterval(async () => {
+        try {
+          const response = await fetch('/app-info.json', { signal: AbortSignal.timeout(2000) });
+          if (!response.ok) throw new Error();
+          failures = 0;
+        } catch {
+          if (++failures < 2) return;
+          clearInterval(hostTimer);
+          hostStopped = true;
+          hardware.stop();
+          if (preview) {
+            remote.disconnect();
+            remote = hardware;
+            preview = false;
+          }
+          message('The Windows app has stopped. Open TCL-Soundbar-Control.exe to reconnect.', 'error');
+          render();
+        }
+      }, 4000);
+    }
+  } catch {
+    /* Browser-only mode can still use already loaded local files. */
+  }
+  if (hardware.remembers) {
+    hardware.addEventListener('connection', () => {
+      if (preview) return;
+      if (hardware.status !== 'connected' && !busy)
+        message(
+          hardware.info.error ||
+            (hardware.status === 'reconnecting'
+              ? 'Reconnecting to your saved soundbar. Keep it powered on and nearby.'
+              : hardware.info.rememberedName
+                ? 'Disconnected. Click Reconnect to resume.'
+                : 'Choose your soundbar once. This app will remember it on this laptop.'),
+        );
+      render();
+    });
+    hardware.start().catch((error) => message(error.message, 'error'));
+  } else if (!navigator.bluetooth || !globalThis.isSecureContext) {
+    message('Open the Windows app, or use Chrome or Edge for Bluetooth. Preview works here.', 'error');
+  }
+  busy = false;
+  render();
+}
 let initialView = 'controls';
 try {
   initialView = localStorage.getItem('soundbar-view') ?? initialView;
@@ -447,3 +572,4 @@ try {
 }
 setView(initialView);
 render();
+initialize();

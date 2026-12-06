@@ -5,9 +5,10 @@ Use descriptive feature/, fix/, docs/, or chore/ branches. Explain observable be
 ```text
 npm ci
 npm run check
+python -m unittest discover -s desktop/tests -v
 ```
 
-Wait for the Check workflow before squash-merging into main. Keep local main synchronized with origin/main.
+Wait for the Check and Windows executable workflows before squash-merging into main. Keep local main synchronized with origin/main.
 
 Protocol changes need evidence: APK version/hash and inspected method, device report, or reviewed Bluetooth capture. Add independent known packet tests when wire behavior changes. Do not copy app assets or decompiled implementation.
 

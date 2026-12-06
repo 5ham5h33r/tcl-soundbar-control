@@ -1,0 +1,129 @@
+import { test, expect } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+
+test.beforeEach(async ({ page }) => {
+  // Layout checks use simulated state even when a desktop host is already running.
+  await page.route('**/app-info.json', (route) =>
+    route.fulfill({ json: { app: 'tcl-soundbar-control', version: '0.2.0' } }),
+  );
+  await page.addInitScript(() => {
+    window.layoutPickerCalls = 0;
+    Object.defineProperty(navigator, 'bluetooth', {
+      configurable: true,
+      value: {
+        requestDevice() {
+          window.layoutPickerCalls++;
+          throw new Error('Layout preview must not open Bluetooth.');
+        },
+      },
+    });
+  });
+});
+
+async function preview(page) {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Preview controls', exact: true }).click();
+  await expect(page.locator('#status-text')).toHaveText('Preview mode');
+}
+
+async function density(page, compact) {
+  const toggle = page.getByRole('button', { name: 'Compact', exact: true });
+  if ((await toggle.getAttribute('aria-pressed')) !== String(compact)) await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', String(compact));
+  await expect(page.locator('body')).toHaveAttribute('data-density', compact ? 'compact' : 'auto');
+}
+
+test('Compact is a labeled toggle and its preference survives reloads independently of view', async ({
+  page,
+}) => {
+  await preview(page);
+  await density(page, false);
+  await density(page, true);
+  await page.getByRole('button', { name: 'Remote', exact: true }).click();
+  await page.reload();
+  await expect(page.locator('#remote-view')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compact', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.locator('body')).toHaveAttribute('data-density', 'compact');
+  await density(page, false);
+  await page.reload();
+  await expect(page.locator('#remote-view')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compact', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
+  await expect(page.locator('body')).toHaveAttribute('data-density', 'auto');
+  expect(await page.evaluate(() => window.layoutPickerCalls)).toBe(0);
+});
+
+test('density and view changes preserve the same preview source, volume, and effects', async ({ page }) => {
+  await preview(page);
+  await page.locator('#sources [data-source="5"]').click();
+  await expect(page.locator('#source-summary')).toHaveText('Bluetooth selected');
+  await page.locator('#volume').fill('31');
+  await page.locator('#volume').dispatchEvent('change');
+  await expect(page.locator('#volume-value')).toHaveText('31');
+  await page.getByRole('switch', { name: 'Night mode', exact: true }).click();
+  await expect(page.getByRole('switch', { name: 'Night mode', exact: true })).toBeChecked();
+
+  for (const compact of [true, false]) {
+    await density(page, compact);
+    await page.getByRole('button', { name: 'Remote', exact: true }).click();
+    await expect(page.locator('#remote-source-value')).toHaveText('Bluetooth');
+    await expect(page.locator('#remote-volume-value')).toHaveText('31 / 100');
+    await expect(page.locator('.handset [data-toggle="night"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'Controls', exact: true }).click();
+    await expect(page.locator('#sources [data-source="5"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('#volume-value')).toHaveText('31');
+    await expect(page.getByRole('switch', { name: 'Night mode', exact: true })).toBeChecked();
+    await expect(page.locator('#status-text')).toHaveText('Preview mode');
+  }
+  expect(await page.evaluate(() => window.layoutPickerCalls)).toBe(0);
+});
+
+test('Auto and Compact fit laptop and phone windows in both views without page overflow', async ({
+  page,
+}) => {
+  await preview(page);
+  for (const size of [
+    { width: 1280, height: 720 },
+    { width: 1024, height: 640 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(size);
+    for (const compact of [false, true]) {
+      await density(page, compact);
+      for (const view of ['Controls', 'Remote']) {
+        await page.getByRole('button', { name: view, exact: true }).click();
+        const overflow = await page.evaluate(() => ({
+          horizontal: document.documentElement.scrollWidth > innerWidth,
+          vertical: document.documentElement.scrollHeight > innerHeight,
+        }));
+        expect(overflow, JSON.stringify({ size, compact, view })).toEqual({
+          horizontal: false,
+          vertical: false,
+        });
+        await expect(page.getByRole('button', { name: 'Exit preview', exact: true })).toBeInViewport();
+        if (view === 'Controls') await expect(page.locator('#profiles')).toBeInViewport();
+        else {
+          await expect(page.locator('.handset-brand')).toBeInViewport();
+          await expect(page.locator('#remote-view .remote-dts')).toBeInViewport();
+        }
+      }
+    }
+  }
+});
+
+test('both preview views pass accessibility checks in Auto and Compact', async ({ page }) => {
+  await preview(page);
+  for (const compact of [false, true]) {
+    await density(page, compact);
+    for (const view of ['Controls', 'Remote']) {
+      await page.getByRole('button', { name: view, exact: true }).click();
+      const result = await new AxeBuilder({ page }).analyze();
+      expect(result.violations, JSON.stringify({ compact, view })).toEqual([]);
+    }
+  }
+});

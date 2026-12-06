@@ -1,6 +1,6 @@
 {
   "name": "tcl-soundbar-control",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "A local Bluetooth LE remote for the TCL S55H.",
@@ -16,6 +16,7 @@
     "format:check": "prettier --check ."
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.2",
     "prettier": "^3.10.2"
   }

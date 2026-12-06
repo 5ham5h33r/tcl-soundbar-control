@@ -3,11 +3,12 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#181a1d" />
+    <meta name="theme-color" content="#101923" />
     <meta name="description" content="A compact Bluetooth remote for the TCL S55H soundbar." />
     <title>TCL S55H · Soundbar control</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/layout.js"></script>
     <script type="module" src="/app.js"></script>
   </head>
   <body>
@@ -54,12 +55,29 @@
     <div class="app-shell">
       <header class="toolbar">
         <div class="device-name">
-          <h1>TCL S55H</h1>
-          <span>Soundbar control</span>
+          <span class="app-mark" aria-hidden="true"
+            ><svg><use href="#i-wave" /></svg
+          ></span>
+          <div class="device-copy">
+            <h1>TCL S55H</h1>
+            <span>Soundbar control</span>
+          </div>
         </div>
-        <div class="view-switch" role="group" aria-label="View mode">
-          <button data-view="controls" aria-pressed="true" aria-controls="dashboard-view">Controls</button>
-          <button data-view="remote" aria-pressed="false" aria-controls="remote-view">Remote</button>
+        <div class="view-tools">
+          <div class="view-switch" role="group" aria-label="View mode">
+            <button data-view="controls" aria-pressed="true" aria-controls="dashboard-view">Controls</button>
+            <button data-view="remote" aria-pressed="false" aria-controls="remote-view">Remote</button>
+          </div>
+          <button
+            id="density-toggle"
+            class="density-button"
+            aria-pressed="false"
+            aria-controls="dashboard-view remote-view"
+            title="Use a compact layout"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16" /></svg
+            ><span>Compact</span>
+          </button>
         </div>
         <div class="connection-tools">
           <span id="connection-status" class="status-pill"
@@ -188,105 +206,123 @@
         </section>
         <section id="remote-view" aria-label="Physical remote view" hidden>
           <div class="remote-layout">
-            <div class="handset" aria-label="S55H remote control">
-              <div class="remote-top-row">
-                <button class="remote-key" data-toggle="mute" aria-label="Mute" aria-pressed="false" disabled>
-                  <svg><use href="#i-mute" /></svg></button
-                ><button
-                  class="remote-key power-key"
-                  data-control="power"
-                  aria-label="Toggle soundbar power"
-                  disabled
-                >
-                  <svg><use href="#i-power" /></svg>
-                </button>
-              </div>
-              <div class="remote-key-row">
-                <button
-                  class="remote-key"
-                  data-source="5"
-                  aria-label="Select Bluetooth input"
-                  aria-pressed="false"
-                  disabled
-                >
-                  <svg><use href="#i-bluetooth" /></svg><strong class="sr-only">Bluetooth</strong></button
-                ><button
-                  class="remote-key unavailable-key"
-                  disabled
-                  aria-label="LED brightness unavailable"
-                  title="LED brightness is not exposed by the verified S55H Bluetooth controls"
-                >
-                  <svg><use href="#i-light" /></svg></button
-                ><button class="remote-key" data-cycle="source" aria-label="Next input source" disabled>
-                  <svg><use href="#i-source" /></svg>
-                </button>
-              </div>
-              <div class="direction-pad">
-                <button class="pad-key pad-up" data-remote-step="1" aria-label="Increase volume" disabled>
-                  +
-                </button>
-                <button class="pad-key pad-left" data-control="previous" aria-label="Previous track" disabled>
-                  <svg><use href="#i-previous" /></svg>
-                </button>
-                <button
-                  class="pad-key pad-center"
-                  data-control="playPause"
-                  aria-label="Play or pause"
-                  disabled
-                >
-                  <svg><use href="#i-play" /></svg>
-                </button>
-                <button class="pad-key pad-right" data-control="next" aria-label="Next track" disabled>
-                  <svg><use href="#i-next" /></svg>
-                </button>
-                <button class="pad-key pad-down" data-remote-step="-1" aria-label="Decrease volume" disabled>
-                  −
-                </button>
-              </div>
-              <div class="remote-key-row sound-key-row">
-                <button class="remote-key small-key" data-toggle="night" aria-pressed="false" disabled>
-                  Night</button
-                ><button
-                  class="remote-key small-key"
-                  data-toggle="dialogue"
-                  aria-label="Dialogue Enhance"
-                  aria-pressed="false"
-                  disabled
-                >
-                  Voice</button
-                ><button
-                  class="remote-key small-key"
-                  data-toggle="surround"
-                  aria-label="Surround Enhance"
-                  aria-pressed="false"
-                  disabled
-                >
-                  SURR
-                </button>
-              </div>
-              <div class="remote-bottom-row">
-                <button
-                  class="remote-key small-key sonic-key"
-                  data-cycle="profile"
-                  aria-label="Next saved AI Sonic profile"
-                  disabled
-                >
-                  AI<br />SONIC
-                </button>
-                <div class="tone-rocker">
-                  <button data-adjust="treble" aria-pressed="false">Treble</button
-                  ><button data-adjust="bass" aria-pressed="false">Bass</button>
+            <div class="handset-stage">
+              <div class="handset" aria-label="S55H remote control">
+                <div class="remote-top-row">
+                  <button
+                    class="remote-key"
+                    data-toggle="mute"
+                    aria-label="Mute"
+                    aria-pressed="false"
+                    disabled
+                  >
+                    <svg><use href="#i-mute" /></svg></button
+                  ><button
+                    class="remote-key power-key"
+                    data-control="power"
+                    aria-label="Toggle soundbar power"
+                    disabled
+                  >
+                    <svg><use href="#i-power" /></svg>
+                  </button>
                 </div>
-                <button
-                  class="remote-key small-key mode-key"
-                  data-cycle="eq"
-                  aria-label="Next sound mode"
-                  disabled
-                >
-                  Sound<br />Mode
-                </button>
+                <div class="remote-key-row">
+                  <button
+                    class="remote-key"
+                    data-source="5"
+                    aria-label="Select Bluetooth input"
+                    aria-pressed="false"
+                    disabled
+                  >
+                    <svg><use href="#i-bluetooth" /></svg><strong class="sr-only">Bluetooth</strong></button
+                  ><button
+                    class="remote-key unavailable-key"
+                    disabled
+                    aria-label="LED brightness unavailable"
+                    title="LED brightness is not exposed by the verified S55H Bluetooth controls"
+                  >
+                    <svg><use href="#i-light" /></svg></button
+                  ><button class="remote-key" data-cycle="source" aria-label="Next input source" disabled>
+                    <svg><use href="#i-source" /></svg>
+                  </button>
+                </div>
+                <div class="direction-pad">
+                  <button class="pad-key pad-up" data-remote-step="1" aria-label="Increase volume" disabled>
+                    +
+                  </button>
+                  <button
+                    class="pad-key pad-left"
+                    data-control="previous"
+                    aria-label="Previous track"
+                    disabled
+                  >
+                    <svg><use href="#i-previous" /></svg>
+                  </button>
+                  <button
+                    class="pad-key pad-center"
+                    data-control="playPause"
+                    aria-label="Play or pause"
+                    disabled
+                  >
+                    <svg><use href="#i-play" /></svg>
+                  </button>
+                  <button class="pad-key pad-right" data-control="next" aria-label="Next track" disabled>
+                    <svg><use href="#i-next" /></svg>
+                  </button>
+                  <button
+                    class="pad-key pad-down"
+                    data-remote-step="-1"
+                    aria-label="Decrease volume"
+                    disabled
+                  >
+                    −
+                  </button>
+                </div>
+                <div class="remote-key-row sound-key-row">
+                  <button class="remote-key small-key" data-toggle="night" aria-pressed="false" disabled>
+                    Night</button
+                  ><button
+                    class="remote-key small-key"
+                    data-toggle="dialogue"
+                    aria-label="Voice - Dialogue Enhance"
+                    aria-pressed="false"
+                    disabled
+                  >
+                    Voice</button
+                  ><button
+                    class="remote-key small-key"
+                    data-toggle="surround"
+                    aria-label="SURR - Surround Enhance"
+                    aria-pressed="false"
+                    disabled
+                  >
+                    SURR
+                  </button>
+                </div>
+                <div class="remote-bottom-row">
+                  <button
+                    class="remote-key small-key sonic-key"
+                    data-cycle="profile"
+                    aria-label="Next saved AI Sonic profile"
+                    disabled
+                  >
+                    AI<br />SONIC
+                  </button>
+                  <div class="tone-rocker">
+                    <button data-adjust="treble" aria-pressed="false">Treble</button
+                    ><button data-adjust="bass" aria-pressed="false">Bass</button>
+                  </div>
+                  <button
+                    class="remote-key small-key mode-key"
+                    data-cycle="eq"
+                    aria-label="Next sound mode"
+                    disabled
+                  >
+                    Sound<br />Mode
+                  </button>
+                </div>
+                <span class="handset-brand" aria-hidden="true">TCL</span>
               </div>
-              <span class="handset-brand" aria-hidden="true">TCL</span>
             </div>
             <aside class="remote-panel">
               <h2>Remote</h2>
@@ -358,7 +394,12 @@
         <h2 id="help-heading">Connection help</h2>
         <button data-close-dialog aria-label="Close connection help">×</button>
       </div>
-      <p>
+      <p id="native-help" hidden>
+        Turn on Windows Bluetooth and your soundbar, then click Connect soundbar. The Windows app remembers it
+        on this laptop and reconnects when you open it. To exit the app, right-click its sound wave icon in
+        the Windows notification area and choose Exit.
+      </p>
+      <p id="web-help">
         Use Chrome or Edge on Windows with Bluetooth enabled. Turn on the soundbar, click Connect, and choose
         <code>tcl_...S55H...</code>.
       </p>
@@ -370,15 +411,31 @@
         Bluetooth control is separate from audio pairing. You can control the soundbar while using HDMI,
         Optical, or AUX.
       </p>
-      <label class="check-label"
-        ><input type="checkbox" id="show-all" /> Show all Bluetooth LE devices in the picker</label
+      <label class="check-label" id="web-picker-help"
+        ><input type="checkbox" id="show-all" /> Show all Bluetooth LE devices in the browser picker</label
       >
+      <p>
+        No Wi-Fi or internet connection is needed. Leave the soundbar on its current input; Bluetooth audio
+        pairing is separate from control.
+      </p>
     </dialog>
     <dialog id="details-dialog" aria-labelledby="details-heading">
       <div class="dialog-heading">
         <h2 id="details-heading">Device &amp; connection details</h2>
         <button data-close-dialog aria-label="Close device details">×</button>
       </div>
+      <section id="native-options" class="connection-preferences" hidden>
+        <h3>Your soundbar</h3>
+        <p id="remembered-device">No soundbar saved yet</p>
+        <label class="check-label"
+          ><input type="checkbox" id="auto-reconnect" checked /> Reconnect automatically</label
+        >
+        <p class="muted">
+          Reconnect when this app opens or Bluetooth returns. Your sound settings stay as they are.
+        </p>
+        <button id="forget-device">Forget soundbar</button>
+        <a href="/THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener">Third-party notices</a>
+      </section>
       <dl class="device-details">
         <div>
           <dt>Model</dt>
@@ -410,7 +467,8 @@
           brightness has no verified Bluetooth command here, so its remote key is disabled.
         </p>
         <p>
-          Selected values follow soundbar reports. Connection logs stay in this tab until you export them.
+          Selected values follow soundbar reports. Connection logs stay in memory until you exit the app or
+          export them.
         </p>
       </details>
     </dialog>

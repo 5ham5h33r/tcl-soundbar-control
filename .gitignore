@@ -7,3 +7,9 @@ test-results/
 .env
 .env.*
 !.env.example
+.runtime/
+build/
+dist/
+__pycache__/
+*.pyc
+*.spec
