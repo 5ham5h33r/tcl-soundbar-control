@@ -1,0 +1,9 @@
+node_modules/
+.research/
+artifacts/
+playwright-report/
+test-results/
+*.log
+.env
+.env.*
+!.env.example
