@@ -13,90 +13,291 @@
     <script type="module" src="/app.js"></script>
   </head>
   <body>
+    <!-- Lucide 1.88.0 icons, ISC/MIT notices: /ICONS-LICENSE.txt. Optical connector is original. -->
     <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4m4-8v12m4-16v20m4-16v12m4-8v4" /></symbol>
-      <symbol id="i-bluetooth" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17" /></symbol>
-      <symbol id="i-tv" viewBox="0 0 24 24">
-        <rect x="3" y="4" width="18" height="13" rx="2" />
-        <path d="M8 21h8m-4-4v4" />
+      <symbol id="i-wave" viewBox="0 0 24 24">
+        <path d="M2 10v3" />
+        <path d="M6 6v11" />
+        <path d="M10 3v18" />
+        <path d="M14 8v7" />
+        <path d="M18 5v13" />
+        <path d="M22 10v3" />
       </symbol>
-      <symbol id="i-optical" viewBox="0 0 24 24">
-        <path d="M6 8V4h12v4l2 2v8H4v-8zM8 21h8" />
-        <circle cx="12" cy="12" r="2" />
+      <symbol id="i-bluetooth" viewBox="0 0 24 24">
+        <path d="m7 7 10 10-5 5V2l5 5L7 17" />
+      </symbol>
+      <symbol id="i-tv" viewBox="0 0 24 24">
+        <path d="M7 21h10" />
+        <rect width="20" height="14" x="2" y="3" rx="2" />
       </symbol>
       <symbol id="i-cable" viewBox="0 0 24 24">
-        <path d="M8 3v6m4-6v6M6 9h8v4a4 4 0 0 1-4 4v3m0-3a4 4 0 0 1-4-4V9m4 11h6a4 4 0 0 0 4-4v-4" />
+        <path d="M17 19a1 1 0 0 1-1-1v-2a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2a1 1 0 0 1-1 1z" />
+        <path d="M17 21v-2" />
+        <path d="M19 14V6.5a1 1 0 0 0-7 0v11a1 1 0 0 1-7 0V10" />
+        <path d="M21 21v-2" />
+        <path d="M3 5V3" />
+        <path d="M4 10a2 2 0 0 1-2-2V6a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2a2 2 0 0 1-2 2z" />
+        <path d="M7 5V3" />
       </symbol>
       <symbol id="i-usb" viewBox="0 0 24 24">
-        <path d="M12 20V3m-3 3 3-3 3 3M7 8v4l5 4m5-8v4l-5 4" />
-        <circle cx="7" cy="6" r="2" />
-        <path d="M15 5h4v4h-4z" />
-        <circle cx="12" cy="20" r="2" />
+        <circle cx="10" cy="7" r="1" />
+        <circle cx="4" cy="20" r="1" />
+        <path d="M4.7 19.3 19 5" />
+        <path d="m21 3-3 1 2 2Z" />
+        <path d="M9.26 7.68 5 12l2 5" />
+        <path d="m10 14 5 2 3.5-3.5" />
+        <path d="m18 12 1-1 1 1-1 1Z" />
       </symbol>
-      <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 2v10m-6-7a9 9 0 1 0 12 0" /></symbol>
+      <symbol id="i-power" viewBox="0 0 24 24">
+        <path d="M12 2v10" />
+        <path d="M18.4 6.6a9 9 0 1 1-12.77.04" />
+      </symbol>
       <symbol id="i-volume" viewBox="0 0 24 24">
-        <path d="m11 4-6 5H2v6h3l6 5zm4 4a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14" />
+        <path
+          d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+        />
+        <path d="M16 9a5 5 0 0 1 0 6" />
+        <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
       </symbol>
-      <symbol id="i-mute" viewBox="0 0 24 24"><path d="m11 4-6 5H2v6h3l6 5zm5 5 6 6m0-6-6 6" /></symbol>
-      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6" /></symbol>
-      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6" /></symbol>
-      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 7a9 9 0 1 0 1 9M20 2v6h-6" /></symbol>
-      <symbol id="i-previous" viewBox="0 0 24 24"><path d="M5 5v14m14-14L7 12l12 7z" /></symbol>
-      <symbol id="i-next" viewBox="0 0 24 24"><path d="M19 5v14M5 5l12 7-12 7z" /></symbol>
-      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 4v16m8-16v16" /></symbol>
-      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8z" /></symbol>
+      <symbol id="i-mute" viewBox="0 0 24 24">
+        <path
+          d="M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z"
+        />
+        <path d="m16.5 14.5 5-5" />
+        <path d="m16.5 9.5 5 5" />
+      </symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+        <path d="m12 5 7 7-7 7" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M20 6 9 17l-5-5" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" />
+        <path d="M21 3v5h-5" />
+        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" />
+        <path d="M8 16H3v5" />
+      </symbol>
+      <symbol id="i-previous" viewBox="0 0 24 24">
+        <path d="M17.971 4.285A2 2 0 0 1 21 6v12a2 2 0 0 1-3.029 1.715l-9.997-5.998a2 2 0 0 1-.003-3.432z" />
+        <path d="M3 20V4" />
+      </symbol>
+      <symbol id="i-next" viewBox="0 0 24 24">
+        <path d="M21 4v16" />
+        <path d="M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z" />
+      </symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <rect x="14" y="3" width="5" height="18" rx="1" />
+        <rect x="5" y="3" width="5" height="18" rx="1" />
+      </symbol>
+      <symbol id="i-play" viewBox="0 0 24 24">
+        <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+      </symbol>
       <symbol id="i-light" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="4" />
-        <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2" />
+        <path d="M12 2v2" />
+        <path d="M12 20v2" />
+        <path d="m4.93 4.93 1.41 1.41" />
+        <path d="m17.66 17.66 1.41 1.41" />
+        <path d="M2 12h2" />
+        <path d="M20 12h2" />
+        <path d="m6.34 17.66-1.41 1.41" />
+        <path d="m19.07 4.93-1.41 1.41" />
       </symbol>
       <symbol id="i-source" viewBox="0 0 24 24">
-        <path d="M3 7h15l-3-3m6 13H6l3 3M18 7l-3 3M6 17l3-3" />
+        <path d="m16 3 4 4-4 4" />
+        <path d="M20 7H4" />
+        <path d="m8 21-4-4 4-4" />
+        <path d="M4 17h16" />
       </symbol>
       <symbol id="i-scan" viewBox="0 0 24 24">
-        <path d="M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4m-8-9 4 4V6l4 4-8 8" />
+        <path d="m7 7 10 10-5 5V2l5 5L7 17" />
+        <path d="M20.83 14.83a4 4 0 0 0 0-5.66" />
+        <path d="M18 12h.01" />
       </symbol>
       <symbol id="i-mode-standard" viewBox="0 0 24 24">
-        <path d="M5 3v7m0 4v7M12 3v3m0 4v11m7-18v11m0 4v3M2 12h6m1-4h6m1 8h6" />
+        <path d="M10 5H3" />
+        <path d="M12 19H3" />
+        <path d="M14 3v4" />
+        <path d="M16 17v4" />
+        <path d="M21 12h-9" />
+        <path d="M21 19h-5" />
+        <path d="M21 5h-7" />
+        <path d="M8 10v4" />
+        <path d="M8 12H3" />
       </symbol>
       <symbol id="i-mode-movie" viewBox="0 0 24 24">
-        <path d="M3 9h18v11H3zM3 9 2 5l18-3 1 7M7 4 5 9m8-6-2 6m8-7-2 7" />
-        <path d="m10 12 5 3-5 3z" />
+        <path d="m12.296 3.464 3.02 3.956" />
+        <path d="M20.2 6 3 11l-.9-2.4c-.3-1.1.3-2.2 1.3-2.5l13.5-4c1.1-.3 2.2.3 2.5 1.3z" />
+        <path d="M3 11h18v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+        <path d="m6.18 5.276 3.1 3.899" />
       </symbol>
       <symbol id="i-mode-music" viewBox="0 0 24 24">
-        <path d="M9 18V5l11-2v13M9 8l11-2" />
-        <ellipse cx="6" cy="18" rx="3" ry="2.5" />
-        <ellipse cx="17" cy="16" rx="3" ry="2.5" />
+        <path d="m19 6-5.2-3.9a.5.5 0 0 0-.8.4V18" />
+        <circle cx="9" cy="18" r="4" />
       </symbol>
       <symbol id="i-mode-voice" viewBox="0 0 24 24">
-        <rect x="9" y="3" width="6" height="11" rx="3" />
-        <path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8" />
+        <path d="M12 19v3" />
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+        <rect x="9" y="2" width="6" height="13" rx="3" />
       </symbol>
       <symbol id="i-mode-game" viewBox="0 0 24 24">
-        <path d="M8 7h8c3 0 4 3 5 8s-2 6-5 2H8c-3 4-6 3-5-2s2-8 5-8zM7 10v6m-3-3h6" />
-        <circle cx="16" cy="11" r=".8" />
-        <circle cx="18" cy="14" r=".8" />
+        <line x1="6" x2="10" y1="11" y2="11" />
+        <line x1="8" x2="8" y1="9" y2="13" />
+        <line x1="15" x2="15.01" y1="12" y2="12" />
+        <line x1="18" x2="18.01" y1="10" y2="10" />
+        <path
+          d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"
+        />
       </symbol>
       <symbol id="i-mode-sports" viewBox="0 0 24 24">
-        <path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4m-5 2v7m-4 0h8" />
+        <path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2" />
+        <path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2" />
+        <path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3" />
+        <path d="M4 22h16" />
+        <path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z" />
+        <path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3" />
       </symbol>
       <symbol id="i-effect-night" viewBox="0 0 24 24">
-        <path d="M20.5 14.5A9 9 0 0 1 9.5 3.5a9 9 0 1 0 11 11zM17 3v4m-2-2h4" />
+        <path
+          d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+        />
       </symbol>
       <symbol id="i-effect-surround" viewBox="0 0 24 24">
+        <path d="M16.247 7.761a6 6 0 0 1 0 8.478" />
+        <path d="M19.075 4.933a10 10 0 0 1 0 14.134" />
+        <path d="M4.925 19.067a10 10 0 0 1 0-14.134" />
+        <path d="M7.753 16.239a6 6 0 0 1 0-8.478" />
         <circle cx="12" cy="12" r="2" />
-        <path d="M7 7a7 7 0 0 0 0 10m10-10a7 7 0 0 1 0 10M3 3a13 13 0 0 0 0 18M21 3a13 13 0 0 1 0 18" />
       </symbol>
       <symbol id="i-effect-dialogue" viewBox="0 0 24 24">
-        <path d="M4 4h16v12H9l-5 4zM8 9v3m4-5v7m4-5v3" />
+        <path
+          d="M8.8 20v-4.1l1.9.2a2.3 2.3 0 0 0 2.164-2.1V8.3A5.37 5.37 0 0 0 2 8.25c0 2.8.656 3.054 1 4.55a5.8 5.8 0 0 1 .029 2.758L2 20"
+        />
+        <path d="M19.8 17.8a7.5 7.5 0 0 0 .003-10.603" />
+        <path d="M17 15a3.5 3.5 0 0 0-.025-4.975" />
       </symbol>
       <symbol id="i-effect-dts" viewBox="0 0 24 24">
-        <path d="M7 3H3v4m14-4h4v4M3 17v4h4m14-4v4h-4M7 12h2l2-4 2 8 2-4h2" />
+        <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+        <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+        <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+        <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+        <path d="M7 12h10" />
       </symbol>
       <symbol id="i-tone-bass" viewBox="0 0 24 24">
-        <path d="M2 12c3-11 7-11 10 0s7 11 10 0" />
+        <path
+          d="M2 13a2 2 0 0 0 2-2V7a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0V4a2 2 0 0 1 4 0v13a2 2 0 0 0 4 0v-4a2 2 0 0 1 2-2"
+        />
       </symbol>
       <symbol id="i-tone-treble" viewBox="0 0 24 24">
-        <path d="M2 12c1-8 3-8 4 0s3 8 4 0 3-8 4 0 3 8 4 0 3-8 4 0" />
+        <path d="M2 12q2.5 2 5 0t5 0 5 0 5 0" />
+        <path d="M2 19q2.5 2 5 0t5 0 5 0 5 0" />
+        <path d="M2 5q2.5 2 5 0t5 0 5 0 5 0" />
+      </symbol>
+      <symbol id="i-controls" viewBox="0 0 24 24">
+        <path d="M10 5H3" />
+        <path d="M12 19H3" />
+        <path d="M14 3v4" />
+        <path d="M16 17v4" />
+        <path d="M21 12h-9" />
+        <path d="M21 19h-5" />
+        <path d="M21 5h-7" />
+        <path d="M8 10v4" />
+        <path d="M8 12H3" />
+      </symbol>
+      <symbol id="i-compact" viewBox="0 0 24 24">
+        <path d="M14 15h1" />
+        <path d="M14 9h1" />
+        <path d="M19 15h2" />
+        <path d="M19 9h2" />
+        <path d="M3 15h2" />
+        <path d="M3 9h2" />
+        <path d="M9 15h1" />
+        <path d="M9 9h1" />
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+      </symbol>
+      <symbol id="i-help" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M9 9.5a3 2.5 0 0 1 6 0c0 2-2 2-3 3.5" />
+        <path d="M12 17h.01" />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <path d="M14 17H5" />
+        <path d="M19 7h-9" />
+        <circle cx="17" cy="17" r="3" />
+        <circle cx="7" cy="7" r="3" />
+      </symbol>
+      <symbol id="i-preview" viewBox="0 0 24 24">
+        <path
+          d="M15.033 9.44a.647.647 0 0 1 0 1.12l-4.065 2.352a.645.645 0 0 1-.968-.56V7.648a.645.645 0 0 1 .967-.56z"
+        />
+        <path d="M12 17v4" />
+        <path d="M8 21h8" />
+        <rect x="2" y="3" width="20" height="14" rx="2" />
+      </symbol>
+      <symbol id="i-profile" viewBox="0 0 24 24">
+        <path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8" />
+        <path
+          d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        />
+      </symbol>
+      <symbol id="i-profile-default" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <line x1="9" x2="15" y1="15" y2="9" />
+      </symbol>
+      <symbol id="i-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M12 16v-4" />
+        <path d="M12 8h.01" />
+      </symbol>
+      <symbol id="i-close" viewBox="0 0 24 24">
+        <path d="M18 6 6 18" />
+        <path d="m6 6 12 12" />
+      </symbol>
+      <symbol id="i-minus" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M5 12h14" />
+        <path d="M12 5v14" />
+      </symbol>
+      <symbol id="i-chevron" viewBox="0 0 24 24">
+        <path d="m9 18 6-6-6-6" />
+      </symbol>
+      <symbol id="i-download" viewBox="0 0 24 24">
+        <path d="M12 15V3" />
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+        <path d="m7 10 5 5 5-5" />
+      </symbol>
+      <symbol id="i-file" viewBox="0 0 24 24">
+        <path
+          d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"
+        />
+        <path d="M14 2v5a1 1 0 0 0 1 1h5" />
+        <path d="M10 9H8" />
+        <path d="M16 13H8" />
+        <path d="M16 17H8" />
+      </symbol>
+      <symbol id="i-optical" viewBox="0 0 24 24"><path d="M7 4h10v3l2 3v10H5V10l2-3zM9 11h6v5H9z" /></symbol>
+      <symbol id="i-remote" viewBox="0 0 24 24">
+        <rect x="6" y="2" width="12" height="20" rx="3" />
+        <circle cx="12" cy="10" r="3" />
+        <path d="M12 8v4m-2-2h4M9 17h.01M15 17h.01M9 5h.01M15 5h.01" />
+      </symbol>
+      <symbol id="i-appearance" viewBox="0 0 24 24">
+        <path d="M12 2v2" />
+        <path
+          d="M14.837 16.385a6 6 0 1 1-7.223-7.222c.624-.147.97.66.715 1.248a4 4 0 0 0 5.26 5.259c.589-.255 1.396.09 1.248.715"
+        />
+        <path d="M16 12a4 4 0 0 0-4-4" />
+        <path d="m19 5-1.256 1.256" />
+        <path d="M20 12h2" />
+      </symbol>
+      <symbol id="i-forget" viewBox="0 0 24 24">
+        <path d="m17 17-5 5V12l-5 5" />
+        <path d="m2 2 20 20" />
+        <path d="M14.5 9.5 17 7l-5-5v4.5" />
       </symbol>
     </svg>
     <div class="app-shell">
@@ -113,9 +314,11 @@
           <div class="view-tools">
             <div class="view-switch" role="group" aria-label="View mode">
               <button data-view="controls" aria-pressed="true" aria-controls="dashboard-view">
-                Controls
+                <svg aria-hidden="true"><use href="#i-controls" /></svg><span>Controls</span>
               </button>
-              <button data-view="remote" aria-pressed="false" aria-controls="remote-view">Remote</button>
+              <button data-view="remote" aria-pressed="false" aria-controls="remote-view">
+                <svg aria-hidden="true"><use href="#i-remote" /></svg><span>Remote</span>
+              </button>
             </div>
             <button
               id="density-toggle"
@@ -124,10 +327,12 @@
               aria-controls="dashboard-view remote-view"
               title="Use a compact layout"
             >
-              Compact
+              <svg aria-hidden="true"><use href="#i-compact" /></svg><span>Compact</span>
             </button>
           </div>
-          <button id="connect" class="primary-button"><span>Connect soundbar</span></button>
+          <button id="connect" class="primary-button">
+            <svg aria-hidden="true"><use href="#i-bluetooth" /></svg><span>Connect soundbar</span>
+          </button>
         </div>
       </header>
       <div class="connection-feedback">
@@ -156,13 +361,20 @@
                   </div>
                   <div class="listening-state">
                     <span class="display-label">Input</span>
-                    <span id="listening-source">No input</span>
-                    <div class="listening-mode"><span>Sound mode</span><span id="eq-value">--</span></div>
+                    <div class="readout-source">
+                      <svg id="current-source-icon" aria-hidden="true"><use href="#i-source" /></svg
+                      ><span id="listening-source">Not connected</span>
+                    </div>
+                    <div class="listening-mode">
+                      <span>Sound mode</span
+                      ><svg id="current-mode-icon" aria-hidden="true"><use href="#i-mode-standard" /></svg
+                      ><span id="eq-value">--</span>
+                    </div>
                   </div>
                 </div>
                 <div class="volume-scale">
                   <button class="step-button" data-control="volumeDown" aria-label="Decrease volume" disabled>
-                    -
+                    <svg aria-hidden="true"><use href="#i-minus" /></svg>
                   </button>
                   <label class="sr-only" for="volume">Volume</label>
                   <input
@@ -176,7 +388,7 @@
                     disabled
                   />
                   <button class="step-button" data-control="volumeUp" aria-label="Increase volume" disabled>
-                    +
+                    <svg aria-hidden="true"><use href="#i-plus" /></svg>
                   </button>
                 </div>
                 <div class="volume-actions">
@@ -192,7 +404,30 @@
                   >
                     <svg aria-hidden="true"><use href="#i-power" /></svg><span id="power-text">Power</span>
                   </button>
+                  <div class="playback-strip" role="group" aria-label="Playback">
+                    <div>
+                      <button
+                        class="icon-button"
+                        data-control="previous"
+                        aria-label="Previous track"
+                        disabled
+                      >
+                        <svg aria-hidden="true"><use href="#i-previous" /></svg></button
+                      ><button
+                        id="play-pause"
+                        class="icon-button"
+                        data-control="playPause"
+                        aria-label="Play or pause"
+                        disabled
+                      >
+                        <svg aria-hidden="true"><use href="#i-play" /></svg></button
+                      ><button class="icon-button" data-control="next" aria-label="Next track" disabled>
+                        <svg aria-hidden="true"><use href="#i-next" /></svg>
+                      </button>
+                    </div>
+                  </div>
                 </div>
+                <p id="control-feedback" class="feedback-inline" aria-hidden="true"></p>
               </section>
               <section class="source-section" aria-labelledby="sources-heading">
                 <div class="section-heading">
@@ -207,69 +442,71 @@
                 </div>
                 <div id="modes" class="mode-grid" data-mode-list></div>
               </section>
-              <section class="playback-strip" aria-label="Playback">
-                <span class="muted">Bluetooth / USB playback</span>
-                <div>
-                  <button class="icon-button" data-control="previous" aria-label="Previous track" disabled>
-                    <svg><use href="#i-previous" /></svg></button
-                  ><button
-                    id="play-pause"
-                    class="icon-button"
-                    data-control="playPause"
-                    aria-label="Play or pause"
-                    disabled
-                  >
-                    <svg><use href="#i-play" /></svg></button
-                  ><button class="icon-button" data-control="next" aria-label="Next track" disabled>
-                    <svg><use href="#i-next" /></svg>
-                  </button>
-                </div>
-              </section>
             </div>
-            <aside class="sound-panel" aria-label="Sound adjustments">
+            <button id="sound-settings" class="panel-action" aria-haspopup="dialog">
+              <svg aria-hidden="true"><use href="#i-settings" /></svg
+              ><span>Sound settings<small>Tone, effects &amp; profiles</small></span
+              ><svg aria-hidden="true"><use href="#i-chevron" /></svg>
+            </button>
+            <aside id="sound-adjustments" class="sound-panel" aria-label="Sound adjustments">
               <section aria-labelledby="tone-heading" class="setting-section tone-section">
-                <h2 id="tone-heading">Tone</h2>
+                <div class="tone-heading">
+                  <h2 id="tone-heading">Tone</h2>
+                  <p id="tone-hint" class="section-hint">0 is neutral</p>
+                </div>
                 <div class="tone-row">
                   <label for="bass" class="tone-label" title="Low frequencies"
                     ><svg aria-hidden="true"><use href="#i-tone-bass" /></svg><span>Bass</span></label
-                  ><span class="scale-end">−6</span
-                  ><input
-                    class="range"
-                    id="bass"
-                    type="range"
-                    min="-6"
-                    max="6"
-                    value="0"
-                    data-setting="bass"
-                    disabled
-                  /><span class="scale-end">+6</span><output id="bass-value" for="bass">--</output>
+                  ><span class="scale-end">−6</span>
+                  <div class="tone-range">
+                    <input
+                      class="range"
+                      id="bass"
+                      type="range"
+                      min="-6"
+                      max="6"
+                      value="0"
+                      data-setting="bass"
+                      disabled
+                    />
+                  </div>
+                  <span class="scale-end">+6</span><output id="bass-value" for="bass">--</output>
                 </div>
                 <div class="tone-row">
                   <label for="treble" class="tone-label" title="High frequencies"
                     ><svg aria-hidden="true"><use href="#i-tone-treble" /></svg><span>Treble</span></label
-                  ><span class="scale-end">−6</span
-                  ><input
-                    class="range"
-                    id="treble"
-                    type="range"
-                    min="-6"
-                    max="6"
-                    value="0"
-                    data-setting="treble"
-                    disabled
-                  /><span class="scale-end">+6</span><output id="treble-value" for="treble">--</output>
+                  ><span class="scale-end">−6</span>
+                  <div class="tone-range">
+                    <input
+                      class="range"
+                      id="treble"
+                      type="range"
+                      min="-6"
+                      max="6"
+                      value="0"
+                      data-setting="treble"
+                      disabled
+                    />
+                  </div>
+                  <span class="scale-end">+6</span><output id="treble-value" for="treble">--</output>
                 </div>
               </section>
               <section class="setting-section effects-section" aria-labelledby="effects-heading">
-                <h2 id="effects-heading">Effects</h2>
+                <div class="effect-heading">
+                  <h2 id="effects-heading">Effects</h2>
+                  <button class="sound-info-open" aria-label="About sound options" aria-haspopup="dialog">
+                    <svg aria-hidden="true"><use href="#i-info" /></svg>
+                  </button>
+                </div>
                 <div id="effects"></div>
               </section>
-              <section class="setting-section profiles-section" aria-labelledby="profiles-heading">
-                <div class="section-heading">
-                  <h2 id="profiles-heading">AI Sonic profiles</h2>
-                </div>
-                <div id="profiles" class="profile-grid" data-profile-list></div>
-              </section>
+              <div class="sound-tools">
+                <button class="profiles-open panel-action" aria-haspopup="dialog">
+                  <svg aria-hidden="true"><use href="#i-profile" /></svg
+                  ><span>AI Sonic profiles<small class="profile-summary">Default</small></span
+                  ><svg aria-hidden="true"><use href="#i-chevron" /></svg>
+                </button>
+              </div>
             </aside>
           </div>
         </section>
@@ -285,14 +522,14 @@
                     aria-pressed="false"
                     disabled
                   >
-                    <svg><use href="#i-mute" /></svg></button
+                    <svg aria-hidden="true"><use href="#i-mute" /></svg></button
                   ><button
                     class="remote-key power-key"
                     data-control="power"
                     aria-label="Toggle soundbar power"
                     disabled
                   >
-                    <svg><use href="#i-power" /></svg>
+                    <svg aria-hidden="true"><use href="#i-power" /></svg>
                   </button>
                 </div>
                 <div class="remote-key-row">
@@ -303,16 +540,17 @@
                     aria-pressed="false"
                     disabled
                   >
-                    <svg><use href="#i-bluetooth" /></svg><strong class="sr-only">Bluetooth</strong></button
+                    <svg aria-hidden="true"><use href="#i-bluetooth" /></svg
+                    ><strong class="sr-only">Bluetooth</strong></button
                   ><button
                     class="remote-key unavailable-key"
                     disabled
                     aria-label="LED brightness unavailable"
                     title="LED brightness is not exposed by the verified S55H Bluetooth controls"
                   >
-                    <svg><use href="#i-light" /></svg></button
+                    <svg aria-hidden="true"><use href="#i-light" /></svg></button
                   ><button class="remote-key" data-cycle="source" aria-label="Next input source" disabled>
-                    <svg><use href="#i-source" /></svg>
+                    <svg aria-hidden="true"><use href="#i-source" /></svg>
                   </button>
                 </div>
                 <div class="direction-pad">
@@ -325,7 +563,7 @@
                     aria-label="Previous track"
                     disabled
                   >
-                    <svg><use href="#i-previous" /></svg>
+                    <svg aria-hidden="true"><use href="#i-previous" /></svg>
                   </button>
                   <button
                     class="pad-key pad-center"
@@ -333,10 +571,10 @@
                     aria-label="Play or pause"
                     disabled
                   >
-                    <svg><use href="#i-play" /></svg>
+                    <svg aria-hidden="true"><use href="#i-play" /></svg>
                   </button>
                   <button class="pad-key pad-right" data-control="next" aria-label="Next track" disabled>
-                    <svg><use href="#i-next" /></svg>
+                    <svg aria-hidden="true"><use href="#i-next" /></svg>
                   </button>
                   <button
                     class="pad-key pad-down"
@@ -397,41 +635,59 @@
               <h2>Remote</h2>
               <dl class="remote-readouts">
                 <div>
-                  <dt>Input</dt>
+                  <dt>
+                    <svg id="remote-current-source-icon" aria-hidden="true"><use href="#i-source" /></svg
+                    ><span>Input</span>
+                  </dt>
                   <dd id="remote-source-value">--</dd>
                 </div>
                 <div>
-                  <dt>Sound mode</dt>
+                  <dt>
+                    <svg id="remote-current-mode-icon" aria-hidden="true"><use href="#i-mode-standard" /></svg
+                    ><span>Mode</span>
+                  </dt>
                   <dd id="remote-mode-value">--</dd>
                 </div>
                 <div>
-                  <dt>Volume</dt>
+                  <dt>
+                    <svg aria-hidden="true"><use href="#i-volume" /></svg><span>Volume</span>
+                  </dt>
                   <dd id="remote-volume-value">--</dd>
                 </div>
                 <div>
-                  <dt>Power</dt>
+                  <dt>
+                    <svg aria-hidden="true"><use href="#i-power" /></svg><span>Power</span>
+                  </dt>
                   <dd id="remote-power-value">--</dd>
                 </div>
               </dl>
               <section class="adjust-section" aria-labelledby="adjust-heading">
                 <h3 id="adjust-heading">+ / − buttons adjust</h3>
                 <div class="adjust-choices">
-                  <button data-adjust="volume" aria-pressed="true">Volume</button
-                  ><button data-adjust="bass" aria-pressed="false">Bass</button
-                  ><button data-adjust="treble" aria-pressed="false">Treble</button>
+                  <button data-adjust="volume" aria-pressed="true">
+                    <svg aria-hidden="true"><use href="#i-volume" /></svg><span>Volume</span>
+                  </button>
+                  <button data-adjust="bass" aria-pressed="false">
+                    <svg aria-hidden="true"><use href="#i-tone-bass" /></svg><span>Bass</span>
+                  </button>
+                  <button data-adjust="treble" aria-pressed="false">
+                    <svg aria-hidden="true"><use href="#i-tone-treble" /></svg><span>Treble</span>
+                  </button>
                 </div>
                 <p id="adjustment-value">Volume --</p>
               </section>
-              <section class="remote-inputs" aria-labelledby="remote-input-heading">
-                <h3 id="remote-input-heading">Jump to input</h3>
-                <div id="remote-sources" class="source-grid" data-source-list></div>
-              </section>
-              <section class="remote-profiles" aria-labelledby="remote-profiles-heading">
-                <h3 id="remote-profiles-heading">AI Sonic profiles</h3>
-                <div class="profile-grid" data-profile-list></div>
-              </section>
+              <button id="remote-inputs-open" class="panel-action" aria-haspopup="dialog">
+                <svg aria-hidden="true"><use href="#i-source" /></svg><span>Choose input</span
+                ><svg aria-hidden="true"><use href="#i-chevron" /></svg>
+              </button>
+              <button class="profiles-open panel-action" aria-haspopup="dialog">
+                <svg aria-hidden="true"><use href="#i-profile" /></svg
+                ><span>AI Sonic profiles<small class="profile-summary">Default</small></span
+                ><svg aria-hidden="true"><use href="#i-chevron" /></svg>
+              </button>
               <div class="remote-dts">
-                <span>DTS Virtual:X</span
+                <span class="remote-effect-label"
+                  ><svg aria-hidden="true"><use href="#i-effect-dts" /></svg><span>DTS Virtual:X</span></span
                 ><button
                   class="switch"
                   role="switch"
@@ -441,23 +697,28 @@
                   disabled
                 ></button>
               </div>
-              <p class="remote-note">
-                Source and Sound Mode cycle options. The LED key is unavailable over Bluetooth.
-              </p>
+              <p id="remote-feedback" class="feedback-inline" aria-hidden="true"></p>
+              <p class="remote-note">Input and Sound Mode cycle choices. LED uses the physical remote.</p>
             </aside>
           </div>
         </section>
       </main>
       <footer class="utility-bar">
         <div>
-          <button id="help-toggle" aria-haspopup="dialog" aria-expanded="false">Connection help</button
+          <button id="help-toggle" aria-haspopup="dialog" aria-expanded="false">
+            <svg aria-hidden="true"><use href="#i-help" /></svg><span>Connection help</span></button
           ><span>·</span
-          ><button id="details-toggle" aria-haspopup="dialog">Device &amp; connection details</button>
+          ><button id="details-toggle" aria-haspopup="dialog">
+            <svg aria-hidden="true"><use href="#i-settings" /></svg
+            ><span>Device &amp; connection details</span>
+          </button>
         </div>
         <div class="appearance-tools">
-          <button id="demo">Preview controls</button>
+          <button id="demo">
+            <svg aria-hidden="true"><use href="#i-preview" /></svg><span>Preview controls</span>
+          </button>
           <label class="appearance-picker" for="appearance">
-            <svg aria-hidden="true"><use href="#i-light" /></svg>
+            <svg aria-hidden="true"><use href="#i-appearance" /></svg>
             <span>Appearance</span>
             <select id="appearance">
               <option value="system">System</option>
@@ -469,10 +730,65 @@
         <span id="footer-mode" class="sr-only">Local Bluetooth control</span>
       </footer>
     </div>
+
+    <dialog id="input-dialog" aria-labelledby="remote-input-heading">
+      <div class="dialog-heading">
+        <h2 id="remote-input-heading">Choose input</h2>
+        <button data-close-dialog aria-label="Close input choices">
+          <svg aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div id="remote-sources" class="source-grid" data-source-list></div>
+      <p class="dialog-feedback" role="status" aria-live="polite"></p>
+    </dialog>
+    <dialog id="sound-dialog" aria-labelledby="sound-dialog-heading">
+      <div class="dialog-heading">
+        <h2 id="sound-dialog-heading">Sound settings</h2>
+        <button data-close-dialog aria-label="Close sound settings">
+          <svg aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div id="sound-dialog-content"></div>
+      <p class="dialog-feedback" role="status" aria-live="polite"></p>
+    </dialog>
+    <dialog id="profiles-dialog" aria-labelledby="profiles-heading">
+      <div class="dialog-heading">
+        <h2 id="profiles-heading">AI Sonic profiles</h2>
+        <button data-close-dialog aria-label="Close AI Sonic profiles">
+          <svg aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <p>Choose a calibration saved on your soundbar.</p>
+      <div id="profiles" class="profile-grid" data-profile-list></div>
+      <p class="section-hint">Set up empty profiles in TCL Home.</p>
+      <p class="dialog-feedback" role="status" aria-live="polite"></p>
+    </dialog>
+    <dialog id="sound-info" aria-labelledby="sound-info-heading">
+      <div class="dialog-heading">
+        <h2 id="sound-info-heading">Sound options</h2>
+        <button data-close-dialog aria-label="Close sound options">
+          <svg aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <dl class="sound-explanations">
+        <dt>Night mode</dt>
+        <dd>The soundbar's night listening option.</dd>
+        <dt>Surround Enhance</dt>
+        <dd>Spatial sound processing.</dd>
+        <dt>Dialogue Enhance</dt>
+        <dd>Speech-focused processing.</dd>
+        <dt>DTS Virtual:X</dt>
+        <dd>Virtual surround processing.</dd>
+        <dt>AI Sonic profiles</dt>
+        <dd>Saved room calibrations. Create a new calibration in TCL Home.</dd>
+      </dl>
+    </dialog>
     <dialog id="help-panel" aria-labelledby="help-heading">
       <div class="dialog-heading">
         <h2 id="help-heading">Connection help</h2>
-        <button data-close-dialog aria-label="Close connection help">×</button>
+        <button data-close-dialog aria-label="Close connection help">
+          <svg aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
       </div>
       <p id="native-help" hidden>
         Turn on Windows Bluetooth and your soundbar, then select Choose soundbar and pick
@@ -503,7 +819,9 @@
     <dialog id="details-dialog" aria-labelledby="details-heading">
       <div class="dialog-heading">
         <h2 id="details-heading">Device &amp; connection details</h2>
-        <button data-close-dialog aria-label="Close device details">×</button>
+        <button data-close-dialog aria-label="Close device details">
+          <svg aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
       </div>
       <section id="native-options" class="connection-preferences" hidden>
         <h3>Your soundbar</h3>
@@ -515,7 +833,9 @@
           Optional: try your saved soundbar when the app opens or Bluetooth returns. If Windows keeps
           retrying, use Choose soundbar to select it again.
         </p>
-        <button id="forget-device">Forget soundbar</button>
+        <button id="forget-device">
+          <svg aria-hidden="true"><use href="#i-forget" /></svg><span>Forget soundbar</span>
+        </button>
         <a href="/THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener">Third-party notices</a>
       </section>
       <dl class="device-details">
@@ -535,7 +855,9 @@
       <div class="detail-actions">
         <button id="refresh" disabled>Refresh device state</button
         ><button id="export">Export connection log</button
-        ><button id="pairing" disabled>Start audio pairing</button>
+        ><button id="pairing" disabled>
+          <svg aria-hidden="true"><use href="#i-bluetooth" /></svg><span>Start audio pairing</span>
+        </button>
       </div>
       <pre id="log" class="log" aria-label="Connection log">No activity yet.</pre>
       <details>

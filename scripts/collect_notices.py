@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 
 parts = ["TCL Soundbar Control - bundled third-party notices\n"]
+parts.append("Lucide 1.88.0 SVG icons\n" + Path("public/ICONS-LICENSE.txt").read_text(encoding="utf-8"))
 python_license = Path(sys.base_prefix) / "LICENSE.txt"
 if python_license.exists():
     parts.append("Python\n" + python_license.read_text(encoding="utf-8"))

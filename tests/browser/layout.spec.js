@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { openSoundSettings } from './helpers/panels.js';
 
 test.beforeEach(async ({ page }) => {
   // Layout checks use simulated state even when a desktop host is already running.
@@ -107,15 +108,19 @@ test('density and view changes preserve the same preview source, volume, and eff
     await page.getByRole('button', { name: 'Controls', exact: true }).click();
     await expect(page.locator('#sources [data-source="5"]')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#volume-value')).toHaveText('31');
+    await openSoundSettings(page);
     await expect(page.getByRole('switch', { name: 'Night mode', exact: true })).toBeChecked();
     await expect(page.locator('#status-text')).toHaveText('Preview mode');
+    if (await page.locator('#sound-dialog').evaluate((el) => el.open))
+      await page.getByRole('button', { name: 'Close sound settings', exact: true }).click();
   }
   expect(await page.evaluate(() => window.layoutPickerCalls)).toBe(0);
 });
 
-test('Auto and Compact fit laptop and phone windows in both views without page overflow', async ({
+test('Auto fits target windows and Compact uses a readable phone layout without horizontal overflow', async ({
   page,
 }) => {
+  test.setTimeout(60_000);
   await preview(page);
   for (const appearance of ['light', 'dark']) {
     await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption(appearance);
@@ -133,12 +138,21 @@ test('Auto and Compact fit laptop and phone windows in both views without page o
             horizontal: document.documentElement.scrollWidth > innerWidth,
             vertical: document.documentElement.scrollHeight > innerHeight,
           }));
-          expect(overflow, JSON.stringify({ size, compact, view })).toEqual({
-            horizontal: false,
-            vertical: false,
-          });
+          expect(overflow.horizontal, JSON.stringify({ size, compact, view })).toBe(false);
+          if (!compact) expect(overflow.vertical, JSON.stringify({ size, compact, view })).toBe(false);
+          else {
+            expect(
+              await page.locator('.app-shell').evaluate((el) => el.getBoundingClientRect().width),
+            ).toBeLessThanOrEqual(430);
+            await page.getByRole('button', { name: 'Exit preview', exact: true }).scrollIntoViewIfNeeded();
+          }
           await expect(page.getByRole('button', { name: 'Exit preview', exact: true })).toBeInViewport();
-          if (view === 'Controls') await expect(page.locator('#profiles')).toBeInViewport();
+          if (view === 'Controls')
+            await expect(
+              page.getByRole('button', {
+                name: size.width <= 816 || compact ? /Sound settings/ : /^AI Sonic profiles/,
+              }),
+            ).toBeInViewport();
           else {
             await expect(page.locator('.handset-brand')).toBeInViewport();
             await expect(page.locator('#remote-view .remote-dts')).toBeInViewport();
@@ -147,9 +161,23 @@ test('Auto and Compact fit laptop and phone windows in both views without page o
       }
     }
   }
+  // Check a wider fallback font when the Windows UI fonts are unavailable.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await density(page, false);
+  await page.getByRole('button', { name: 'Remote', exact: true }).click();
+  await page.route('**/fallback-font-test.css', (route) =>
+    route.fulfill({
+      contentType: 'text/css',
+      body: 'body, .remote-readouts dd { font-family: Arial, sans-serif; }',
+    }),
+  );
+  await page.addStyleTag({ url: '/fallback-font-test.css' });
+  expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight)).toBe(true);
 });
 
 test('both preview views pass accessibility checks in Auto and Compact', async ({ page }) => {
+  // This matrix runs eight full accessibility audits in one test.
+  test.setTimeout(60_000);
   await preview(page);
   for (const appearance of ['light', 'dark']) {
     await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption(appearance);

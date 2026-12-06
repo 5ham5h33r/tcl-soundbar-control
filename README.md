@@ -9,11 +9,13 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 ## Views
 
 - **Controls:** an amplifier-style volume/input/mode readout, direct connector selectors, and a quieter column for tone, effects, and saved AI Sonic profiles. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
-- **Remote:** a handset layout based on the official S55H remote, with a circular volume/playback pad and the original button groups. Source and Sound Mode cycle options; Bass and Treble select what the +/− buttons adjust. Direct input and profile selection remain alongside the handset.
+- **Remote:** a handset layout based on the official S55H remote, with a circular volume/playback pad and the original button groups. Source and Sound Mode cycle options; Bass and Treble select what the +/− buttons adjust. The companion panel opens direct input and profile selection in focused dialogs.
 
-The default layout gives larger windows more breathing room and tightens for laptop screens. **Compact** is a separate remembered density toggle. Both views are checked without page scrolling at 1280x720, 1024x640, and 390x844. At high zoom or smaller heights, scrolling remains available so controls stay readable.
+The default layout gives larger windows more breathing room and tightens for laptop screens. **Compact** is a separate remembered phone-style layout: a narrow single column with Sound settings in a focused panel, even on a desktop. Short windows can scroll vertically to preserve readable labels and larger targets. Auto is checked without page scrolling at 1280x720, 1024x640, and 390x844 in both views. Compact keeps the same phone-style presentation across devices. At high zoom or smaller heights, scrolling remains available so controls stay readable.
 
 **Appearance** in the bottom bar offers **System**, **Light**, and **Dark**. Light uses white and cool gray surfaces; Dark uses neutral graphite. An amber volume readout gives both appearances the same audio-equipment character. System follows Windows automatically; an explicit choice is remembered locally. Appearance changes keep your connection and settings intact.
+
+Sound modes, effects, navigation, utilities, and current-state readouts use consistent outline icons. Main controls use larger labels and 44px targets. **AI Sonic profiles** opens saved calibrations in a dialog; **Sound settings** provides tone/effects in the phone layout.
 
 Switch views without reconnecting. The selected view is remembered locally. The LED key is disabled because a verified S55H Bluetooth brightness command is not available. Connection help and logs open in dialogs.
 
@@ -101,4 +103,4 @@ The launcher enables the browser's Bluetooth permission backend in a dedicated p
 
 No TCL credentials, cloud requests, third-party scripts, analytics, or remote fonts are used by the running app. Connection logs remain in memory until the controls window closes and are exported only on request. Diagnostics omit Bluetooth addresses and permission IDs.
 
-This independent project is not affiliated with TCL. APKs and app assets are not redistributed. Runtime interface and protocol code was authored for this project.
+This independent project is not affiliated with TCL. APKs and app assets are not redistributed. Interface and protocol code was authored for this project. Selected Lucide SVG icons are redistributed under their ISC/MIT notices in [ICONS-LICENSE.txt](public/ICONS-LICENSE.txt).

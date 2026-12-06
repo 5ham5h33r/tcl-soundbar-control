@@ -40,3 +40,11 @@ This score covers the scanner's literal patterns. Composition and usability requ
 - The Bluetooth picker recovery action stays available even though a second connection-related action adds some visual complexity. The user's previous recovery failures make it useful.
 
 These are product decisions, not scanner workarounds. Continue using [DESIGN.md](../DESIGN.md) for implementation and the [five-question UX review](UX-REVIEW.md) for usability. Preserve the Bluetooth boundary during visual work.
+
+## Interaction and icon follow-up (0.5.0)
+
+Applied the additional user-requested Snyk reference and its linked UI/UX Pro Max guidance to the existing audio direction. Targeted searches returned relevant guidance on web/native target-size distinctions, icon control names and semantics, and loading feedback. Primary targets are now 44px; labels and icons are consistently sized. The physical handset retains hardware proportions and smaller keys, with larger companion choices.
+
+The current input and sound-mode names now have matching state-driven icons. Compact is a 430px-wide phone presentation selected explicitly, with sound settings in a dialog. Auto preserves the no-scroll acceptance windows; Compact permits vertical scrolling in short windows. Profiles, input choices, and explanations use native dialogs with focus restoration, and status feedback remains visible inside control dialogs. The Bluetooth transport, protocol, remembered-device code, and command-handling tail of app.js remain byte-for-byte unchanged.
+
+Lucide 1.88.0 selected SVGs are bundled locally with ISC/MIT notices. The connector-specific optical and handset outline glyphs are original. No decorative meter, animation, downloaded font, or new runtime framework was introduced.
