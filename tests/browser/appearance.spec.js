@@ -28,7 +28,7 @@ test('System follows OS changes, while explicit choices persist and preserve con
   await expect(root).toHaveAttribute('data-theme', 'light');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#171917');
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#191a1d');
   await page.getByRole('button', { name: 'Preview controls', exact: true }).click();
   await page.locator('#sources [data-source="5"]').click();
   await page.locator('#volume').fill('31');

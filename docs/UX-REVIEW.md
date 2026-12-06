@@ -79,3 +79,15 @@ The researched award references and their specific application are recorded in [
 - **Low context/offline:** the label is visible, the choice takes effect immediately, and assets/preferences stay local. No account, network request, or reconnect is involved.
 
 Browser checks cover preference persistence, live system changes, explicit overrides, cross-window synchronization, blocked/invalid storage, state preservation, accessible dialogs, and both appearances in both views and densities. The no-overflow viewport checks run in both palettes. Automated accessibility checks still do not replace user testing.
+
+## Audio front-panel redesign (0.4.0)
+
+The user's visual review found that the prior version still looked generic despite the theme work. The main issues were repeated rounded boxes, too many boundaries, equal weight for all settings, and no memorable relationship between volume/input/mode. This pass changes the composition rather than recoloring the old grid.
+
+- **Drop-off:** the primary readout combines the three things a listener needs to check. Volume is directly below it, followed by inputs and modes. Tone, effects, and profiles are quieter secondary adjustments.
+- **Assumptions:** an audio controller needs neither track metadata nor a moving meter to feel like audio equipment. The UI displays only reported state; it does not invent playback data. Existing accessible source/effect descriptions remain available without repetitive visible captions.
+- **Edge cases:** unknown/disconnected state clears the readout, mute has an explicit visible indicator, and small windows reorganize controls without clipping them. The manual picker recovery route remains available during connection attempts.
+- **Familiarity:** a front-panel readout, connector selectors, volume fader, mode selection dots, and neutral effect switches provide distinct interactions with familiar audio meanings. The physical handset remains available as an alternate view.
+- **Low context/offline:** inputs retain visible names alongside icons; range values remain explicit; appearance/density/view changes stay local. This redesign does not introduce any network dependency or change the Bluetooth transport.
+
+The old porcelain/copper palette description above records the earlier pass. DESIGN.md is the current implementation reference. Light now uses white/cool-gray surfaces and Dark uses neutral graphite; amber belongs primarily to the reported volume in the shared dark instrument readout.

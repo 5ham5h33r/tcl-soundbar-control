@@ -9,6 +9,7 @@ test('disconnected controls cannot send commands and preview never opens Bluetoo
   await expect(page.locator('#status-text')).toHaveText('Preview mode');
   await page.getByRole('button', { name: 'Bluetooth Wireless audio' }).click();
   await expect(page.locator('#source-summary')).toHaveText('Bluetooth selected');
+  await expect(page.locator('#listening-source')).toHaveText('Bluetooth');
   await expect(page.locator('#message')).toContainText('simulated');
   await page.getByRole('button', { name: 'Exit preview' }).click();
   await expect(page.locator('#status-text')).toHaveText('Not connected');
@@ -28,6 +29,7 @@ test('sends exact source packet, reads reports, and exposes tone, EQ, effects, p
   await expect(page.getByRole('button', { name: 'Sonic 2 Not configured' })).toBeDisabled();
   await page.getByRole('button', { name: 'Bluetooth Wireless audio' }).click();
   await expect(page.locator('#source-summary')).toHaveText('Bluetooth selected');
+  await expect(page.locator('#listening-source')).toHaveText('Bluetooth');
   expect(
     await page.evaluate(() =>
       window.testWrites.some((x) => x.join(',') === '82,67,1,1,0,26,0,6,0,15,0,5,0,0'),
@@ -52,11 +54,14 @@ test('sends exact source packet, reads reports, and exposes tone, EQ, effects, p
     'true',
   );
   await page.getByRole('button', { name: 'Toggle soundbar power' }).click();
+  await expect(page.locator('.display-muted-state')).toBeVisible();
   await expect(page.locator('#power-text')).toHaveText('Standby');
   await expect(page.locator('#message')).toContainText('confirmed by the soundbar');
   await page.evaluate(() => window.disconnectTestDevice());
   await expect(page.locator('#status-text')).toHaveText('Not connected');
   await expect(page.locator('#bass')).toBeDisabled();
+  await expect(page.locator('#listening-source')).toHaveText('No input');
+  await expect(page.locator('.display-muted-state')).toBeHidden();
   expect(errors).toEqual([]);
 });
 test('never shows unreported values as confirmed, and surfaces failed writes', async ({ page }) => {
@@ -152,6 +157,7 @@ test('handset and compact view share one connection and reported settings', asyn
   await expect(page.locator('#bass-value')).toHaveText('+1');
   await expect(page.locator('#treble-value')).toHaveText('-1');
   await expect(page.locator('#source-summary')).toHaveText('Bluetooth selected');
+  await expect(page.locator('#listening-source')).toHaveText('Bluetooth');
   expect(await page.evaluate(() => window.testPickerCount)).toBe(1);
   await page.getByRole('button', { name: 'Remote', exact: true }).click();
   await page.evaluate(() => window.disconnectTestDevice());

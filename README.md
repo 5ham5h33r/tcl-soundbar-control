@@ -8,12 +8,12 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 
 ## Views
 
-- **Controls:** an adaptive panel with input icons and purpose captions, six preset icons, illustrated tone controls, effects with short descriptions, and saved AI Sonic profiles. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
+- **Controls:** an amplifier-style volume/input/mode readout, direct connector selectors, and a quieter column for tone, effects, and saved AI Sonic profiles. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
 - **Remote:** a handset layout based on the official S55H remote, with a circular volume/playback pad and the original button groups. Source and Sound Mode cycle options; Bass and Treble select what the +/− buttons adjust. Direct input and profile selection remain alongside the handset.
 
 The default layout gives larger windows more breathing room and tightens for laptop screens. **Compact** is a separate remembered density toggle. Both views are checked without page scrolling at 1280x720, 1024x640, and 390x844. At high zoom or smaller heights, scrolling remains available so controls stay readable.
 
-**Appearance** in the bottom bar offers **System**, **Light**, and **Dark**. Light uses warm porcelain surfaces; Dark uses charcoal. Both use a copper accent. System follows Windows automatically; an explicit choice is remembered locally. Appearance changes keep your connection and settings intact.
+**Appearance** in the bottom bar offers **System**, **Light**, and **Dark**. Light uses white and cool gray surfaces; Dark uses neutral graphite. An amber volume readout gives both appearances the same audio-equipment character. System follows Windows automatically; an explicit choice is remembered locally. Appearance changes keep your connection and settings intact.
 
 Switch views without reconnecting. The selected view is remembered locally. The LED key is disabled because a verified S55H Bluetooth brightness command is not available. Connection help and logs open in dialogs.
 
@@ -87,7 +87,7 @@ Build the Windows executable locally (Python 3.12 x64 required):
 
 The build script creates an isolated environment and installs pinned build dependencies. Windows CI runs launcher tests, builds the executable, smoke-tests its bundled runtime and server, and uploads an artifact. Version tags publish that tested artifact as a GitHub Release.
 
-Use [DESIGN.md](DESIGN.md) as the UI source of truth. Read the [five-question UX review](docs/UX-REVIEW.md) for the design decisions, familiar-app comparisons, failure cases, and remaining usability gaps.
+Use [DESIGN.md](DESIGN.md) as the UI source of truth. The [design-tells audit](docs/DESIGN-AUDIT.md) records the additional user-requested guardrail, scanner result, manual review, and deliberate exceptions. Read the [five-question UX review](docs/UX-REVIEW.md) for the design decisions, familiar-app comparisons, failure cases, and remaining usability gaps.
 
 Tests validate independent APK-derived packet vectors, signed tones, state decoding, stream recovery, GATT serialization, disconnect cleanup, and server isolation. Browser tests exercise a simulated soundbar, missing reports, failed connections, diagnostics export, and a phone viewport. Local browser tests use installed Microsoft Edge; CI installs Playwright Chromium.
 
