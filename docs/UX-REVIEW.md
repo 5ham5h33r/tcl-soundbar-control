@@ -8,29 +8,29 @@ This is a design and engineering review using the five questions below. Automate
 
 **Finding the right Bluetooth device.** Audio pairing and Bluetooth control are different interfaces. The familiar browser picker shows control candidates. Selecting a named S55H validates its control service; choosing an unnamed candidate additionally requires a read-only product check. Several nearby devices still require an explicit choice. Search and connection states give feedback and failures explain what to try. Broad discovery is kept in connection help for browser-only troubleshooting.
 
-**Returning to the app.** The user's explicit soundbar choice is saved locally. The host reconnects on launch and after a dropped link. Browser reloads restore the permitted device without reopening the picker. A manual disconnect pauses reconnection until Reconnect or the next app opening.
+**Returning to the app.** The user's explicit soundbar choice is saved locally. Manual selection is the default. Users may opt in to reconnection on launch and after a dropped link. The always-available Choose soundbar action interrupts background work and opens the familiar picker. Manual disconnect and turning off the reconnect preference stop its active wait. Choose soundbar remains available during a pending connection.
 
 **Choosing another control.** Input, presets, tone, effects, and profiles share one view. Adaptive spacing uses the available window size; a remembered Compact toggle provides a denser alternative. Help and diagnostics use dialogs. The remote view shares the same connection and state.
 
 ## 2. What assumptions might not be true?
 
-| Assumption                                                   | Design response                                                                                                                                                                                             |
-| ------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Chrome can reopen an approved device on every laptop         | The current laptop does not expose getDevices. The Windows launcher uses an app-owned Chrome/Edge profile with the Bluetooth permission backend enabled; ordinary browser-only mode may still use a picker. |
-| Closing TCL Home releases Bluetooth                          | It did not during hardware testing. Help says to turn phone Bluetooth fully off if needed.                                                                                                                  |
-| A successful write means the soundbar changed                | Selected values follow device reports. A missing confirmation produces a message rather than a false success.                                                                                               |
-| There is exactly one soundbar nearby                         | Multiple results require explicit selection.                                                                                                                                                                |
-| Every saved Sonic slot contains a calibration                | Empty slots reported by the bar are disabled. Setup remains in TCL Home.                                                                                                                                    |
-| Familiarity with the physical remote makes every key obvious | Readouts and direct inputs sit beside the handset. The + / - adjustment is explicitly labeled.                                                                                                              |
-| Internet access is available                                 | Runtime assets are served locally and Bluetooth runs in the browser. There are no runtime cloud calls, external fonts, or analytics.                                                                        |
+| Assumption                                                   | Design response                                                                                                                                                                                                    |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Chrome can reopen an approved device on every laptop         | The current laptop does not expose getDevices. The Windows launcher supports an optional permitted-device mode in its own profile. Manual device selection stays the default and remains available during retries. |
+| Closing TCL Home releases Bluetooth                          | It did not during hardware testing. Help says to turn phone Bluetooth fully off if needed.                                                                                                                         |
+| A successful write means the soundbar changed                | Selected values follow device reports. A missing confirmation produces a message rather than a false success.                                                                                                      |
+| There is exactly one soundbar nearby                         | Multiple results require explicit selection.                                                                                                                                                                       |
+| Every saved Sonic slot contains a calibration                | Empty slots reported by the bar are disabled. Setup remains in TCL Home.                                                                                                                                           |
+| Familiarity with the physical remote makes every key obvious | Readouts and direct inputs sit beside the handset. The + / - adjustment is explicitly labeled.                                                                                                                     |
+| Internet access is available                                 | Runtime assets are served locally and Bluetooth runs in the browser. There are no runtime cloud calls, external fonts, or analytics.                                                                               |
 
 ## 3. Three edge cases
 
-1. **The saved soundbar is off, out of range, or Bluetooth is disabled.** Keep its identity, show a reconnecting state with recovery guidance, clear old readouts, disable controls, and retry with backoff. Forget remains available. Reconnection sends state/version queries and does not replay previous settings.
+1. **The saved soundbar is off, out of range, or Bluetooth is disabled.** Keep its identity, show a reconnecting state with recovery guidance, clear old readouts, disable controls, and retry with backoff. Choose soundbar and Forget remain available. Reconnection sends state/version queries and does not replay previous settings.
 2. **Two S55H devices appear.** Use the browser's device picker to select the intended control device. Do not connect until a choice is made. If selection is cancelled, keep controls locked and allow another search.
 3. **The desktop host stops while its page is open.** Failed polls clear live values and explain that the executable must be reopened. A stale browser tab cannot keep pretending to control the soundbar.
 
-Additional checks cover corrupt saved preferences, invalid commands, unsupported devices, unavailable profiles, connection loss during a command, phone-sized layouts, and unavailable browser Bluetooth.
+Additional checks cover cancelling a pending connection, stale callbacks after a new selection, invalid commands, unsupported devices, unavailable profiles, connection loss during a command, phone-sized layouts, and unavailable browser Bluetooth.
 
 ## 4. How does the flow compare with three familiar apps?
 
@@ -46,7 +46,7 @@ These are interaction references, not claims of equivalent functionality.
 
 ## 5. What breaks for low context, zero technical experience, or bad Wi-Fi?
 
-- **Low context:** first launch has one main action, Connect soundbar. No Bluetooth addresses, developer flags, port setup, or protocol terms are required. Help explains why phone Bluetooth may need to be off and why audio pairing is separate.
+- **Low context:** first launch offers Connect soundbar and a clearly labeled Choose soundbar recovery action. No Bluetooth addresses, developer flags, port setup, or protocol terms are required. Help explains why phone Bluetooth may need to be off and why audio pairing is separate.
 - **Zero technical experience:** download and double-click the executable. The browser opens automatically. Forget soundbar and the reconnect preference are in device details. The notification-area menu provides Open and Exit.
 - **Bad Wi-Fi / no internet:** local controls keep working once downloaded. Bluetooth range and a competing phone connection are the relevant failure modes.
 - **Keyboard and screen readers:** real buttons and ranges, programmatic labels, pressed/checked states, visible focus, live feedback, modal focus containment, Escape dismissal, and focus restoration. Selected input has a checkmark as well as color.

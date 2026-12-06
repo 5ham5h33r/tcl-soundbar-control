@@ -1,14 +1,15 @@
-Download **TCL-Soundbar-Control.exe** below and double-click it. The app opens its own Chrome window, with Edge as a fallback. No Node.js, npm, Python, TCL account, or internet connection is needed to use it.
+Download **TCL-Soundbar-Control.exe** and double-click it. Use **Connect soundbar** or **Choose soundbar**, then select the S55H control device from the Bluetooth list.
 
-- Remembers your S55H on this laptop and reconnects when you open the app.
-- Recovers from a lost Bluetooth connection without replaying sound settings.
-- Adaptive blue steel interface, a separate Compact toggle, clear selected inputs, keyboard access, and a physical remote view.
-- Connection preferences include automatic reconnection and Forget soundbar.
-- Choose explicitly if multiple S55H control devices are nearby.
-- Runs in the Windows notification area; right-click its wave icon and choose Exit to stop it.
+- Manual selection is the default. Automatic reconnection is now an explicit opt-in preference.
+- Choose soundbar remains available while connecting or waiting for an automatic retry.
+- Cancelling an old connection cannot tear down a newer selection or overwrite its feedback.
+- Main controls now include preset icons, input-purpose captions, effect descriptions, and tone illustrations.
+- Adaptive and Compact layouts, a physical remote view, keyboard access, and reduced-motion support are retained.
+- Reopening the executable brings the existing controls window forward.
+- The app opens its own Chrome window, with Edge as a fallback. No npm, Node.js, Python installation, or TCL account is needed.
 
-Windows 10/11 x64 with Bluetooth LE and Chrome or Edge is required. On first use, turn on the soundbar and click **Connect soundbar**. Disconnect other control pages or TCL Home if they are keeping the control connection active. Bluetooth audio can stay paired and connected.
+Windows 10/11 x64 with Bluetooth LE and Chrome or Edge is required. Bluetooth audio can remain connected. If another control app holds the soundbar, disconnect it before scanning. The app's wave icon in the Windows notification area provides Open and Exit.
 
-This executable is unsigned, so Windows may show an unfamiliar-publisher prompt. Download it from this repository's Releases. SHA256SUMS.txt is included for download integrity.
+The executable is unsigned. Releases include SHA256SUMS.txt and dependency license notices.
 
-Verified controls include inputs, volume, mute, sound modes, tone, effects, and saved AI Sonic profile selection. New calibration, firmware updates, and TCL account features still require TCL Home. Power and track commands are implemented but have not been physically tested.
+New AI Sonic calibration and firmware updates still use TCL Home. Power and track commands remain implemented but have not been physically tested.

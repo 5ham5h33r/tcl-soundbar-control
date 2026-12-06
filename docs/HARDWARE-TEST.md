@@ -23,3 +23,9 @@ On the owner's S55H, Chrome received live volume 23 and Bluetooth source reports
 Initial connection attempts sometimes failed in Windows. Waiting for a fresh advertisement from the permitted device and retrying recovered the link. Runtime UI remains responsive while reconnecting. Bluetooth audio pairing was left connected; a soundbar power cycle was not needed for the successful checks.
 
 These checks do not establish reconnection behavior across every firmware version, every input after a cold power-on, or other Windows adapters. Previously verified source, tone, effects, preset, and profile controls remain documented in README. Power and track commands still need physical verification.
+
+## Manual recovery follow-up (0.2.1)
+
+Normal use of 0.2.0 later remained in connecting/reconnecting on the owner's laptop, despite the successful earlier scripted checks. That result did not establish reliable automatic startup behavior. Closing only the isolated control browser made the S55H advertisement visible again without a soundbar reset.
+
+The updated manual picker then found the S55H and received live source/volume reports again. The working window was left open. Version 0.2.1 therefore defaults to manual selection, makes auto reconnect opt-in, and keeps Choose soundbar available to interrupt background attempts. Tests cover cancelled GATT operations and late callbacks so an old attempt cannot disconnect a newer selection.

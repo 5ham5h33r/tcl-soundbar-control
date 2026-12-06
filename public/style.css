@@ -266,6 +266,35 @@ h3 {
   border-color: #4b6073;
   color: var(--text);
 }
+.connection-feedback {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.connection-feedback .message {
+  flex: 1;
+  min-width: 0;
+}
+.choose-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px;
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  border-color: transparent;
+  color: #c4dff3;
+  background: transparent;
+  font-size: 11px;
+}
+.choose-button svg {
+  width: 16px;
+  height: 16px;
+}
+.choose-button:hover:not(:disabled) {
+  background: #233d52;
+}
 .message {
   font-size: 11px;
   min-height: 34px;
@@ -441,20 +470,89 @@ h3 {
   gap: 6px;
 }
 .mode-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   min-height: var(--mode-height);
   font-size: var(--control-font);
   padding: 4px 6px;
+}
+.mode-button svg {
+  width: 17px;
+  height: 17px;
+  color: #bed9ed;
+}
+.mode-button[aria-pressed='true'] svg {
+  color: #e2f3ff;
+}
+.source-copy {
+  min-width: 0;
+  text-align: left;
+}
+.source-copy strong {
+  display: block;
+}
+.source-detail {
+  display: block;
+  margin-top: 2px;
+  color: #bdcddb;
+  font-size: 10px;
+  line-height: 1.2;
+}
+.source-button[aria-pressed='true'] .source-detail {
+  color: inherit;
+}
+#sources .source-button {
+  justify-content: flex-start;
+  padding-inline: 14px;
+}
+#sources .source-button[aria-pressed='true']::after {
+  margin-left: auto;
+}
+.effect-label {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  gap: 7px;
+}
+.effect-label > svg {
+  width: 17px;
+  height: 17px;
+  color: #bed9ed;
+}
+.effect-copy {
+  display: grid;
+  gap: 2px;
+}
+.effect-copy strong {
+  font-weight: 500;
+}
+.effect-copy small {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.2;
 }
 .tone-section h2 {
   margin-bottom: 9px;
 }
 .tone-row {
   display: grid;
-  grid-template-columns: 43px 17px 1fr 17px 27px;
+  grid-template-columns: 70px 17px 1fr 17px 27px;
   gap: 7px;
   align-items: center;
   min-height: var(--tone-height);
   font-size: var(--control-font);
+}
+.tone-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.tone-label svg {
+  width: 18px;
+  height: 18px;
+  color: #bad8ee;
 }
 .tone-row .scale-end {
   font-size: 10px;
@@ -1659,5 +1757,104 @@ body[data-density='compact'] .remote-panel > h2 {
     scroll-behavior: auto !important;
     transition: none !important;
     animation: none !important;
+  }
+}
+
+.remote-inputs .source-detail,
+body[data-density='compact'] .source-detail {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+.remote-inputs .source-copy {
+  text-align: center;
+}
+body[data-density='compact'] .effect-copy small {
+  display: none;
+}
+@media (max-height: 680px) {
+  .source-detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  .effect-copy small {
+    display: none;
+  }
+}
+@media (max-width: 800px) {
+  .effect-copy small {
+    display: none;
+  }
+  .effect-label {
+    gap: 5px;
+  }
+  .effect-label > svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+@media (max-width: 580px) {
+  .connection-feedback {
+    gap: 8px;
+  }
+  .choose-button {
+    font-size: 10px;
+    gap: 4px;
+    padding-inline: 2px;
+    min-height: 30px;
+  }
+  .choose-button svg {
+    width: 14px;
+    height: 14px;
+  }
+  .source-detail {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+  }
+  #sources .source-button {
+    justify-content: center;
+    padding-inline: 5px;
+  }
+  #sources .source-button[aria-pressed='true']::after {
+    margin-left: 0;
+  }
+  .mode-button {
+    gap: 5px;
+  }
+  .mode-button svg {
+    width: 13px;
+    height: 13px;
+  }
+  .effect-label {
+    gap: 4px;
+  }
+  .effect-label > svg {
+    width: 13px;
+    height: 13px;
+  }
+  .tone-row {
+    grid-template-columns: 48px minmax(0, 1fr) 23px;
+  }
+  .tone-label {
+    gap: 4px;
+  }
+  .tone-label svg {
+    width: 12px;
+    height: 12px;
   }
 }

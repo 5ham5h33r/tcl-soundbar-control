@@ -95,5 +95,45 @@ class BrowserTests(unittest.TestCase):
             self.assertEqual(launch.call_args.args[0], ["browser.exe", "--app=http://localhost:4174"])
 
 
+    def test_existing_controls_window_is_reused(self):
+        with TemporaryDirectory() as root:
+            data_dir = Path(root)
+            (data_dir / "instance.json").write_text(json.dumps(dict(port=4174, browserPid=4321)))
+            with patch("desktop.app.browser_command", return_value=["browser.exe"]):
+                with patch("desktop.app._browser_process_alive", return_value=True):
+                    with patch("desktop.app._focus_browser_window", return_value=True) as focus:
+                        with patch("desktop.app.subprocess.Popen") as launch:
+                            open_browser(4174, data_dir)
+            focus.assert_called_once_with(4321)
+            launch.assert_not_called()
+
+    def test_background_browser_keeps_its_root_pid_when_a_window_is_reopened(self):
+        with TemporaryDirectory() as root:
+            data_dir = Path(root)
+            (data_dir / "instance.json").write_text(json.dumps(dict(port=4174, browserPid=4321)))
+            with patch("desktop.app.browser_command", return_value=["browser.exe"]):
+                with patch("desktop.app._browser_process_alive", return_value=True):
+                    with patch("desktop.app._focus_browser_window", return_value=False):
+                        with patch("time.sleep"):
+                            with patch("desktop.app.subprocess.Popen") as launch:
+                                launch.return_value.pid = 5678
+                                open_browser(4174, data_dir)
+            self.assertEqual(json.loads((data_dir / "instance.json").read_text())["browserPid"], 4321)
+            launch.assert_called_once()
+
+    def test_exited_browser_is_replaced_and_the_new_pid_is_remembered(self):
+        with TemporaryDirectory() as root:
+            data_dir = Path(root)
+            (data_dir / "instance.json").write_text(json.dumps(dict(port=4174, browserPid=4321)))
+            with patch("desktop.app.browser_command", return_value=["browser.exe"]):
+                with patch("desktop.app._browser_process_alive", return_value=False):
+                    with patch("desktop.app.subprocess.Popen") as launch:
+                        launch.return_value.pid = 5678
+                        open_browser(4174, data_dir)
+            value = json.loads((data_dir / "instance.json").read_text())
+            self.assertEqual(value["browserPid"], 5678)
+            self.assertEqual(value["port"], 4174)
+
+
 if __name__ == "__main__":
     unittest.main()

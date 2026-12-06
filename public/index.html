@@ -51,6 +51,52 @@
       <symbol id="i-source" viewBox="0 0 24 24">
         <path d="M3 7h15l-3-3m6 13H6l3 3M18 7l-3 3M6 17l3-3" />
       </symbol>
+      <symbol id="i-scan" viewBox="0 0 24 24">
+        <path d="M8 3H4v4m12-4h4v4M4 17v4h4m12-4v4h-4m-8-9 4 4V6l4 4-8 8" />
+      </symbol>
+      <symbol id="i-mode-standard" viewBox="0 0 24 24">
+        <path d="M5 3v7m0 4v7M12 3v3m0 4v11m7-18v11m0 4v3M2 12h6m1-4h6m1 8h6" />
+      </symbol>
+      <symbol id="i-mode-movie" viewBox="0 0 24 24">
+        <path d="M3 9h18v11H3zM3 9 2 5l18-3 1 7M7 4 5 9m8-6-2 6m8-7-2 7" />
+        <path d="m10 12 5 3-5 3z" />
+      </symbol>
+      <symbol id="i-mode-music" viewBox="0 0 24 24">
+        <path d="M9 18V5l11-2v13M9 8l11-2" />
+        <ellipse cx="6" cy="18" rx="3" ry="2.5" />
+        <ellipse cx="17" cy="16" rx="3" ry="2.5" />
+      </symbol>
+      <symbol id="i-mode-voice" viewBox="0 0 24 24">
+        <rect x="9" y="3" width="6" height="11" rx="3" />
+        <path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-4 0h8" />
+      </symbol>
+      <symbol id="i-mode-game" viewBox="0 0 24 24">
+        <path d="M8 7h8c3 0 4 3 5 8s-2 6-5 2H8c-3 4-6 3-5-2s2-8 5-8zM7 10v6m-3-3h6" />
+        <circle cx="16" cy="11" r=".8" />
+        <circle cx="18" cy="14" r=".8" />
+      </symbol>
+      <symbol id="i-mode-sports" viewBox="0 0 24 24">
+        <path d="M7 3h10v6a5 5 0 0 1-10 0zM7 5H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4m-5 2v7m-4 0h8" />
+      </symbol>
+      <symbol id="i-effect-night" viewBox="0 0 24 24">
+        <path d="M20.5 14.5A9 9 0 0 1 9.5 3.5a9 9 0 1 0 11 11zM17 3v4m-2-2h4" />
+      </symbol>
+      <symbol id="i-effect-surround" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="2" />
+        <path d="M7 7a7 7 0 0 0 0 10m10-10a7 7 0 0 1 0 10M3 3a13 13 0 0 0 0 18M21 3a13 13 0 0 1 0 18" />
+      </symbol>
+      <symbol id="i-effect-dialogue" viewBox="0 0 24 24">
+        <path d="M4 4h16v12H9l-5 4zM8 9v3m4-5v7m4-5v3" />
+      </symbol>
+      <symbol id="i-effect-dts" viewBox="0 0 24 24">
+        <path d="M7 3H3v4m14-4h4v4M3 17v4h4m14-4v4h-4M7 12h2l2-4 2 8 2-4h2" />
+      </symbol>
+      <symbol id="i-tone-bass" viewBox="0 0 24 24">
+        <path d="M2 12c3-11 7-11 10 0s7 11 10 0" />
+      </symbol>
+      <symbol id="i-tone-treble" viewBox="0 0 24 24">
+        <path d="M2 12c1-8 3-8 4 0s3 8 4 0 3-8 4 0 3 8 4 0 3-8 4 0" />
+      </symbol>
     </svg>
     <div class="app-shell">
       <header class="toolbar">
@@ -85,7 +131,18 @@
           ><button id="connect" class="primary-button"><span>Connect soundbar</span></button>
         </div>
       </header>
-      <div id="message" class="message" role="status" aria-live="polite">Connect your soundbar to begin.</div>
+      <div class="connection-feedback">
+        <div id="message" class="message" role="status" aria-live="polite">
+          Connect your soundbar to begin.
+        </div>
+        <button
+          id="choose-soundbar"
+          class="choose-button"
+          title="Choose a soundbar from the Bluetooth picker"
+        >
+          <svg aria-hidden="true"><use href="#i-scan" /></svg><span>Choose soundbar</span>
+        </button>
+      </div>
       <main>
         <section id="dashboard-view" aria-label="Compact controls">
           <div class="control-surface">
@@ -143,7 +200,9 @@
                 <section aria-labelledby="tone-heading" class="setting-section tone-section">
                   <h2 id="tone-heading">Tone</h2>
                   <div class="tone-row">
-                    <label for="bass">Bass</label><span class="scale-end">−6</span
+                    <label for="bass" class="tone-label" title="Low frequencies"
+                      ><svg aria-hidden="true"><use href="#i-tone-bass" /></svg><span>Bass</span></label
+                    ><span class="scale-end">−6</span
                     ><input
                       class="range"
                       id="bass"
@@ -156,7 +215,9 @@
                     /><span class="scale-end">+6</span><output id="bass-value" for="bass">--</output>
                   </div>
                   <div class="tone-row">
-                    <label for="treble">Treble</label><span class="scale-end">−6</span
+                    <label for="treble" class="tone-label" title="High frequencies"
+                      ><svg aria-hidden="true"><use href="#i-tone-treble" /></svg><span>Treble</span></label
+                    ><span class="scale-end">−6</span
                     ><input
                       class="range"
                       id="treble"
@@ -395,9 +456,10 @@
         <button data-close-dialog aria-label="Close connection help">×</button>
       </div>
       <p id="native-help" hidden>
-        Turn on Windows Bluetooth and your soundbar, then click Connect soundbar. The Windows app remembers it
-        on this laptop and reconnects when you open it. To exit the app, right-click its sound wave icon in
-        the Windows notification area and choose Exit.
+        Turn on Windows Bluetooth and your soundbar, then select Choose soundbar and pick
+        <code>tcl_...S55H...</code>. Automatic reconnection is optional in device details. If Windows keeps
+        retrying, Choose soundbar opens the picker again. To exit the Windows app, right-click its wave icon
+        in the notification area and choose Exit.
       </p>
       <p id="web-help">
         Use Chrome or Edge on Windows with Bluetooth enabled. Turn on the soundbar, click Connect, and choose
@@ -428,10 +490,11 @@
         <h3>Your soundbar</h3>
         <p id="remembered-device">No soundbar saved yet</p>
         <label class="check-label"
-          ><input type="checkbox" id="auto-reconnect" checked /> Reconnect automatically</label
+          ><input type="checkbox" id="auto-reconnect" /> Reconnect automatically</label
         >
         <p class="muted">
-          Reconnect when this app opens or Bluetooth returns. Your sound settings stay as they are.
+          Optional: try your saved soundbar when the app opens or Bluetooth returns. If Windows keeps
+          retrying, use Choose soundbar to select it again.
         </p>
         <button id="forget-device">Forget soundbar</button>
         <a href="/THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener">Third-party notices</a>
