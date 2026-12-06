@@ -6,6 +6,18 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 
 **Hardware status:** verified on the owner's S55H through Chrome: all five sources, volume steps, mute, all six presets, bass, treble, all four effects, and saved Sonic profile selection. State and firmware reads also work. Power/standby and media playback commands are implemented but not physically exercised. This is not a complete replacement for TCL Home: new room calibration and firmware updates still need the official app.
 
+## Screenshots
+
+The app in **Try demo**, using simulated settings. Select an image to view it at full size.
+
+| Controls - Dark                                                                                                                        | Controls - Light                                                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Controls in Dark appearance, showing Bluetooth input and Music mode](docs/images/controls-dark.png)](docs/images/controls-dark.png) | [![Controls in Light appearance, showing volume, inputs, sound modes, tone and effects](docs/images/controls-light.png)](docs/images/controls-light.png) |
+
+| Remote view                                                                                                                                      | Compact view                                                                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [<img src="docs/images/remote.png" alt="Remote view with the physical handset layout and current settings" width="280">](docs/images/remote.png) | [<img src="docs/images/compact.png" alt="Compact controls in a narrow single-column layout with Sound settings" width="280">](docs/images/compact.png) |
+
 ## Views
 
 - **Controls:** an amplifier-style volume/input/mode readout, direct connector selectors, and a quieter column for tone, effects, and saved AI Sonic profiles. The everyday controls fit 1280x720 and 1024x640 laptop viewports without page scrolling.
