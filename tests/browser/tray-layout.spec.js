@@ -125,12 +125,13 @@ test('tray feedback and full volume remain visible during a confirmed or pending
           document.querySelector('.readout-source').getBoundingClientRect().left,
       ),
   ).toBe(true);
+  const music = page.getByRole('button', { name: 'Music', exact: true });
+  await expect(music).toBeEnabled();
   await page.evaluate(() => {
     window.testPendingWrite = new Promise((resolve) => {
       window.releaseTrayWrite = resolve;
     });
   });
-  const music = page.getByRole('button', { name: 'Music', exact: true });
   await music.focus();
   await page.keyboard.press('Enter');
   await expect(music).toHaveAttribute('aria-busy', 'true');
