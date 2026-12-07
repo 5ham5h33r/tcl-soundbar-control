@@ -93,6 +93,7 @@ See [protocol evidence](docs/PROTOCOL.md) and the [hardware test checklist](docs
 ```powershell
 npm ci
 npm run check
+python -m pip install -r desktop/requirements.txt
 python -m unittest discover -s desktop/tests -v
 ```
 
