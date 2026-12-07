@@ -24,8 +24,9 @@ def compact_bounds(work, current, dpi=96):
     scale = dpi / 96
     margin = min(round(12 * scale), max(0, (right - left - 1) // 2),
                  max(0, (bottom - top - 1) // 2))
-    width = min(round(460 * scale), right - left - 2 * margin)
-    height = min(round(900 * scale), bottom - top - 2 * margin)
+    # G-Helper outer window measured at 200% scaling: 821 x 1415 physical pixels.
+    width = min(round(821 * dpi / 192), right - left - 2 * margin)
+    height = min(round(1415 * dpi / 192), bottom - top - 2 * margin)
     x = max(left + margin, min(round((current[0] + current[2] - width) / 2), right - width - margin))
     y = max(top + margin, min(round((current[1] + current[3] - height) / 2), bottom - height - margin))
     return x, y, width, height

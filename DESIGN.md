@@ -123,3 +123,11 @@ Temporary writes retain readable values, visual contrast, and keyboard focus. Us
 Bass and Treble each provide a visible reset-arrow/0 shortcut with an explicit accessible name. Reset sends the same existing setting command with value 0 and waits for a report. The demo action says Try demo, explains simulation in its title and Connection help, and is hidden during a real connection.
 
 Native window sizing is a separate loopback UI bridge. It accepts only Compact/Auto with an exact local Origin and a per-launch token. No arbitrary PID, bounds, device commands, or cross-origin requests are accepted. Capture the normal window placement before Compact, persist it through app restarts, and respect monitor scaling and the taskbar work area.
+
+## Tray panel (0.7.0)
+
+Use one left-click on the notification-area wave icon to show or hide the existing browser app window. Anchor its phone-sized responsive presentation at the bottom-right of the primary monitor's work area, with a 12px margin scaled by DPI. Use the measured G-Helper outer-window reference of 821x1415 physical pixels at 192 DPI (200% scaling) for both the tray panel and Compact. Scale the reference by the destination display DPI, recalculate on each opening, and clamp to the work area when space is limited. Account for taskbars on any edge and query DPI after moving between monitors. Keep the window resizable and avoid always-on-top behavior or automatic blur dismissal that could interrupt the Bluetooth picker.
+
+Hiding uses native window visibility, not navigation, reload, disconnect, or a second controls page. Keep startup work off the tray message loop and coalesce clicks while opening. The context menu provides explicit Open, Hide, and Exit. X retains the browser's close behavior; Exit closes the controls and launcher. Windows owns tray icon pinning.
+
+Interaction reference: [G-Helper's tray window behavior](https://github.com/seerge/g-helper/blob/main/app/Program.cs). This implementation uses original Python/Win32 code and the existing browser Bluetooth transport.
