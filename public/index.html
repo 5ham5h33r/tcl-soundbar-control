@@ -345,7 +345,8 @@
           class="choose-button"
           title="Choose a soundbar from the Bluetooth picker"
         >
-          <svg aria-hidden="true"><use href="#i-scan" /></svg><span>Choose soundbar</span>
+          <svg aria-hidden="true"><use href="#i-scan" /></svg><span>Choose soundbar</span
+          ><span class="choose-short" aria-hidden="true">Choose</span>
         </button>
       </div>
       <p id="layout-feedback" class="layout-feedback" role="status" hidden></p>
@@ -725,10 +726,10 @@
       </main>
       <footer class="utility-bar">
         <div>
-          <button id="help-toggle" aria-haspopup="dialog" aria-expanded="false">
+          <button id="help-toggle" title="Connection help" aria-haspopup="dialog" aria-expanded="false">
             <svg aria-hidden="true"><use href="#i-help" /></svg><span>Connection help</span></button
           ><span>·</span
-          ><button id="details-toggle" aria-haspopup="dialog">
+          ><button id="details-toggle" title="Device &amp; connection details" aria-haspopup="dialog">
             <svg aria-hidden="true"><use href="#i-settings" /></svg
             ><span>Device &amp; connection details</span>
           </button>
