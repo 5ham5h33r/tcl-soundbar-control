@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 APP_ID = "tcl-s55h-control"
 PUBLIC = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "public"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -152,7 +152,7 @@ def _browser_process_alive(pid, executable=None):
         kernel.CloseHandle(handle)
 
 
-def _find_browser_window(pid):
+def _find_browser_window(pid, include_hidden=False):
     if os.name != "nt":
         return False
     from ctypes import wintypes
@@ -171,7 +171,7 @@ def _find_browser_window(pid):
     def visit(window, _parameter):
         owner = wintypes.DWORD()
         user.GetWindowThreadProcessId(window, ctypes.byref(owner))
-        if owner.value == pid and user.IsWindowVisible(window):
+        if owner.value == pid and (include_hidden or user.IsWindowVisible(window)):
             title = ctypes.create_unicode_buffer(512)
             user.GetWindowTextW(window, title, len(title))
             if title.value.startswith("TCL S55H"):
@@ -184,15 +184,16 @@ def _find_browser_window(pid):
 
 
 def _focus_browser_window(pid):
-    window = _find_browser_window(pid)
+    window = _find_browser_window(pid, include_hidden=True)
     if not window:
         return False
     from ctypes import wintypes
     user = ctypes.WinDLL("user32", use_last_error=True)
     user.IsIconic.argtypes = [wintypes.HWND]
+    user.IsWindowVisible.argtypes = [wintypes.HWND]
     user.ShowWindowAsync.argtypes = [wintypes.HWND, ctypes.c_int]
     user.SetForegroundWindow.argtypes = [wintypes.HWND]
-    if user.IsIconic(window):
+    if user.IsIconic(window) or not user.IsWindowVisible(window):
         user.ShowWindowAsync(window, 9)
     user.SetForegroundWindow(window)
     return True
@@ -216,6 +217,17 @@ def open_browser(port, data_dir):
     if Path(data_dir).is_dir() and (keep_pid or type(process.pid) is int):
         instance["browserPid"] = pid if keep_pid else process.pid
         (Path(data_dir) / "instance.json").write_text(json.dumps(instance))
+
+
+def make_tray_popup(port, data_dir):
+    from desktop.tray_popup import TrayPopup
+    def find_window():
+        pid = _read_instance(data_dir).get("browserPid")
+        return _find_browser_window(pid, include_hidden=True) if _browser_process_alive(pid) else None
+    def report_error(error):
+        if os.name == "nt":
+            ctypes.windll.user32.MessageBoxW(None, error, "Soundbar controls", 0x10)
+    return TrayPopup(find_window, lambda: open_browser(port, data_dir), on_error=report_error)
 
 
 def existing_port(data_dir):
@@ -260,9 +272,15 @@ def main():
         if ctypes.get_last_error() == 183:
             port = existing_port(args.data_dir)
             if port and not args.no_browser:
-                open_browser(port, args.data_dir)
+                if args.no_tray:
+                    open_browser(port, args.data_dir)
+                else:
+                    popup = make_tray_popup(port, args.data_dir)
+                    popup.show()
+                    popup.worker.join(timeout=15)
             return 0 if port else 1
     server = None
+    popup = None
     try:
         preferred = args.port
         try:
@@ -287,7 +305,10 @@ def main():
         worker = threading.Thread(target=server.serve_forever, daemon=True, name="Local web app")
         worker.start()
         if not args.no_browser:
-            open_browser(server.server_port, args.data_dir)
+            if args.no_tray:
+                open_browser(server.server_port, args.data_dir)
+            else:
+                popup = make_tray_popup(server.server_port, args.data_dir)
         if args.self_test:
             import pystray
             assert icon_image().size == (64, 64)
@@ -300,10 +321,19 @@ def main():
         else:
             import pystray
             tray = pystray.Icon("TCL Soundbar Control", icon_image(), "TCL S55H - Soundbar Control")
-            tray.menu = pystray.Menu(
-                pystray.MenuItem("Open soundbar controls", lambda: open_browser(server.server_port, args.data_dir), default=True),
-                pystray.MenuItem("Exit", lambda icon, _item: icon.stop()))
-            tray.run()
+            from desktop.tray_popup import tray_menu
+            if popup is None:
+                popup = make_tray_popup(server.server_port, args.data_dir)
+            popup.on_error = lambda error: tray.notify(error, "Soundbar controls")
+            def exit_app(icon, _item):
+                popup.stop()
+                icon.stop()
+            tray.menu = tray_menu(pystray, popup, exit_app)
+            def ready(icon):
+                icon.visible = True
+                if not args.no_browser:
+                    popup.show()
+            tray.run(setup=ready)
     except KeyboardInterrupt:
         pass
     except Exception as error:
@@ -312,6 +342,8 @@ def main():
             return 1
         raise
     finally:
+        if popup:
+            popup.stop()
         if server:
             server.shutdown()
             server.server_close()

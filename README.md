@@ -36,14 +36,16 @@ Switch views without reconnecting. The selected view is remembered locally. The 
 ## Download and run on Windows
 
 1. Download **[TCL-Soundbar-Control.exe from the latest release](https://github.com/5ham5h33r/tcl-soundbar-control/releases/latest)**.
-2. Double-click it. Chrome opens automatically in an app window; Edge is used if Chrome is unavailable. No Node.js, npm, Python, or installer is required.
+2. Double-click it. The controls open above the bottom-right taskbar area in a small Chrome app window; Edge is used if Chrome is unavailable. No Node.js, npm, Python, or installer is required.
 3. Turn on Windows Bluetooth and the soundbar, then click **Connect soundbar** or **Choose soundbar**.
 
 Choose the S55H control device once in the Bluetooth picker. The app remembers that explicit choice in its own browser profile. Manual selection is the default each time you open the app. You can opt in to **Reconnect automatically** in device details. **Choose soundbar** always opens a fresh picker and cancels background attempts. If several S55H control devices appear, choose yours. Connection preferences and **Forget soundbar** are in **Device & connection details**.
 
 A disconnected soundbar is retried with backoff only after you opt in to automatic reconnection. Old values clear and controls lock when the connection drops; reconnecting reads current values without replaying settings. Clicking **Disconnect** pauses reconnection until you click **Reconnect** or open the app again.
 
-The launcher stays in the Windows notification area when its controls window is closed. Right-click its wave icon for **Open soundbar controls** or **Exit**. Closing the controls window releases Bluetooth control; reopening returns to manual selection unless you enabled automatic reconnection. Running the executable again brings its existing controls window forward.
+The launcher puts a wave icon in the Windows notification area beside the clock (it may initially be under the **^** hidden-icons arrow). **Left-click once** to show or hide a small controls panel at the bottom-right of your primary screen, above the taskbar. The panel and Compact match a G-Helper-sized window: 821x1415 physical pixels at 200% scaling, adjusted for Windows scaling on the destination display and clamped to available screen space. Hiding keeps the same browser page and soundbar connection alive; clicking again restores it without reconnecting. Light, Dark, Controls, and Remote work in the panel.
+
+Right-click the icon for **Open soundbar controls**, **Hide controls**, or **Exit**. Exit closes the controls and stops the launcher. The window remains resizable and can be maximized when you want more space. Its **X** still closes the browser page and releases Bluetooth control; the tray icon can reopen it, using the existing manual/automatic connection preference. Running the executable again reveals the existing controls at the bottom-right. Windows decides which tray icons are pinned beside the clock; drag the wave icon out of **^** to keep it visible.
 
 Windows 10/11 x64, Bluetooth LE, and Chrome or Edge are required. The executable is unsigned, so Windows may show an unfamiliar-publisher prompt. Releases include a SHA-256 checksum and dependency license notices. The repository is private; access is required to download its releases.
 
@@ -91,6 +93,7 @@ See [protocol evidence](docs/PROTOCOL.md) and the [hardware test checklist](docs
 ```powershell
 npm ci
 npm run check
+python -m pip install -r desktop/requirements.txt
 python -m unittest discover -s desktop/tests -v
 ```
 
