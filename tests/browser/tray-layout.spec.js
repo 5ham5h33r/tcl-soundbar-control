@@ -41,6 +41,16 @@ test('tray-sized Controls and Remote fit both palettes and densities with readab
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.setViewportSize({ width: 397, height: 672 });
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'bluetooth', {
+      configurable: true,
+      value: {
+        requestDevice() {
+          throw new Error('Layout test never opens Bluetooth.');
+        },
+      },
+    }),
+  );
   await page.goto('/');
   for (const state of ['disconnected', 'demo']) {
     if (state === 'demo') await page.locator('#demo').click();
@@ -158,6 +168,7 @@ test('tray dialogs, keyboard recovery and both appearances pass accessibility ch
   await mockBluetooth(page);
   await page.goto('/');
   await page.locator('#connect').click();
+  await expect(page.getByRole('button', { name: 'Disconnect', exact: true })).toBeEnabled();
   for (const theme of ['light', 'dark']) {
     await page.locator('#appearance').selectOption(theme);
     const writes = await page.evaluate(() => JSON.stringify(window.testWrites));
@@ -207,4 +218,21 @@ test('growing the tray window does not bring scrolling back at a layout breakpoi
       }
     }
   }
+});
+
+test('unavailable Bluetooth leaves a readable warning and a working demo recovery', async ({ page }) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, 'bluetooth', { configurable: true, value: undefined }),
+  );
+  await page.setViewportSize({ width: 397, height: 672 });
+  await page.goto('/');
+  await expect(page.locator('#message')).toContainText('Chrome or Edge');
+  await fits(page);
+  await page.setViewportSize({ width: 380, height: 640 });
+  await expect(page.locator('#message')).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Choose soundbar', exact: true })).toBeEnabled();
+  await page.locator('#demo').scrollIntoViewIfNeeded();
+  await page.locator('#demo').click();
+  await expect(page.locator('#status-text')).toHaveText('Demo mode');
+  await fits(page);
 });
