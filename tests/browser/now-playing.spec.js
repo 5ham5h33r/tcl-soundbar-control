@@ -72,6 +72,7 @@ test('PC playback works on AUX and never sends Bluetooth transport packets', asy
 test('live panel fits small native and laptop windows in both themes without shrinking targets', async ({
   page,
 }) => {
+  await mockBluetooth(page);
   await media(page, {
     session: song({ title: 'A very long track title '.repeat(12), artist: 'A long artist name '.repeat(10) }),
   });
