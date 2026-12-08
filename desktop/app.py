@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 
-VERSION = "0.7.1"
+VERSION = "0.8.0"
 APP_ID = "tcl-s55h-control"
 PUBLIC = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "public"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -127,6 +127,16 @@ def _read_instance(data_dir):
         return {}
 
 
+def _record_server(data_dir, port):
+    record = _read_instance(data_dir)
+    record.update(port=port)
+    record.pop("hostWindow", None)
+    record.pop("hostPid", None)
+    if not _browser_process_alive(record.get("browserPid")):
+        record.pop("browserPid", None)
+    (Path(data_dir) / "instance.json").write_text(json.dumps(record))
+
+
 def _browser_process_alive(pid, executable=None):
     if os.name != "nt" or type(pid) is not int or pid <= 0:
         return False
@@ -183,6 +193,19 @@ def _find_browser_window(pid, include_hidden=False):
     return matches[0] if matches else None
 
 
+def _find_app_window(data_dir, include_hidden=False):
+    from desktop.window_host import find_host
+    window = find_host(data_dir)
+    if window:
+        if include_hidden:
+            return window
+        user = ctypes.WinDLL("user32", use_last_error=True)
+        user.IsWindowVisible.argtypes = [ctypes.c_void_p]
+        return window if user.IsWindowVisible(window) else None
+    pid = _read_instance(data_dir).get("browserPid")
+    return _find_browser_window(pid, include_hidden) if _browser_process_alive(pid) else None
+
+
 def _focus_browser_window(pid):
     window = _find_browser_window(pid, include_hidden=True)
     if not window:
@@ -200,6 +223,12 @@ def _focus_browser_window(pid):
 
 
 def open_browser(port, data_dir):
+    from desktop.window_host import find_host
+    window = find_host(data_dir)
+    if window:
+        from desktop.tray_popup import NativePopup
+        NativePopup().show(window)
+        return
     command = browser_command(port, data_dir)
     instance = _read_instance(data_dir)
     pid = instance.get("browserPid")
@@ -221,13 +250,26 @@ def open_browser(port, data_dir):
 
 def make_tray_popup(port, data_dir):
     from desktop.tray_popup import TrayPopup
+    from desktop.window_host import WindowHost, find_host
     def find_window():
-        pid = _read_instance(data_dir).get("browserPid")
-        return _find_browser_window(pid, include_hidden=True) if _browser_process_alive(pid) else None
+        return find_host(data_dir)
+    def launch():
+        import time
+        open_browser(port, data_dir)
+        deadline = time.monotonic() + 12
+        while True:
+            pid = _read_instance(data_dir).get("browserPid")
+            child = _find_browser_window(pid, include_hidden=True) if _browser_process_alive(pid) else None
+            if child:
+                WindowHost(child, data_dir).start()
+                return
+            if time.monotonic() >= deadline:
+                raise RuntimeError("The browser controls did not open. Use Open soundbar controls to retry.")
+            time.sleep(.05)
     def report_error(error):
         if os.name == "nt":
             ctypes.windll.user32.MessageBoxW(None, error, "Soundbar controls", 0x10)
-    return TrayPopup(find_window, lambda: open_browser(port, data_dir), on_error=report_error)
+    return TrayPopup(find_window, launch, on_error=report_error)
 
 
 def existing_port(data_dir):
@@ -293,15 +335,14 @@ def main():
             try:
                 from desktop.windowing import WindowLayout
                 def find_app_window():
-                    pid = _read_instance(args.data_dir).get("browserPid")
-                    return _find_browser_window(pid) if _browser_process_alive(pid) else None
+                    return _find_app_window(args.data_dir)
                 server = Server(port, WindowLayout(args.data_dir, find_app_window))
                 break
             except OSError:
                 continue
         if server is None:
             raise OSError("No local app port is available.")
-        (args.data_dir / "instance.json").write_text(json.dumps(dict(port=server.server_port)))
+        _record_server(args.data_dir, server.server_port)
         worker = threading.Thread(target=server.serve_forever, daemon=True, name="Local web app")
         worker.start()
         if not args.no_browser:
@@ -328,7 +369,8 @@ def main():
             def exit_app(icon, _item):
                 popup.stop()
                 icon.stop()
-            tray.menu = tray_menu(pystray, popup, exit_app)
+            from desktop.startup import WindowsStartup
+            tray.menu = tray_menu(pystray, popup, exit_app, WindowsStartup())
             def ready(icon):
                 icon.visible = True
                 if not args.no_browser:

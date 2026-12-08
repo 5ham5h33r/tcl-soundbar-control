@@ -50,10 +50,14 @@ export async function mockBluetooth(
         return raw;
       };
       const report = () => {
-        if (noReports) return;
+        if (noReports || window.testSuppressReports) return;
         const raw = packet();
         notify.value = new DataView(raw.buffer);
         notify.dispatchEvent(new Event('characteristicvaluechanged'));
+      };
+      window.reportTestState = (values = {}) => {
+        Object.assign(state, values);
+        report();
       };
       const commands = {
         2: 'volume',
@@ -72,7 +76,7 @@ export async function mockBluetooth(
         properties: { write: true },
         async writeValueWithResponse(bytes) {
           window.testWrites.push([...bytes]);
-          if (failure) throw new Error('GATT write failed');
+          if (failure || window.testWriteFailure) throw new Error('GATT write failed');
           const cmd = bytes[9];
           if (bytes[3] === 5) {
             setTimeout(report, 20);

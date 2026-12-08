@@ -1,3 +1,4 @@
+import { chooseAppearance } from './helpers/appearance.js';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { openSoundSettings } from './helpers/panels.js';
@@ -28,9 +29,10 @@ async function preview(page) {
 }
 
 async function density(page, compact) {
-  const toggle = page.getByRole('button', { name: 'Compact', exact: true });
-  if ((await toggle.getAttribute('aria-pressed')) !== String(compact)) await toggle.click();
-  await expect(toggle).toHaveAttribute('aria-pressed', String(compact));
+  const toggle = page.locator('#density-toggle');
+  if ((await page.locator('body').getAttribute('data-density')) !== (compact ? 'compact' : 'auto'))
+    await toggle.click();
+  await expect(toggle).toHaveText(compact ? 'Expand' : 'Compact');
   await expect(page.locator('body')).toHaveAttribute('data-density', compact ? 'compact' : 'auto');
 }
 
@@ -64,7 +66,7 @@ test('manual chooser remains visible and keyboard reachable while a connection i
   await expect(chooser).toBeFocused();
 });
 
-test('Compact is a labeled toggle and its preference survives reloads independently of view', async ({
+test('Compact is a labeled action and its preference survives reloads independently of view', async ({
   page,
 }) => {
   await preview(page);
@@ -73,18 +75,12 @@ test('Compact is a labeled toggle and its preference survives reloads independen
   await page.getByRole('button', { name: 'Remote', exact: true }).click();
   await page.reload();
   await expect(page.locator('#remote-view')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Compact', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(page.locator('#density-toggle')).toHaveText('Expand');
   await expect(page.locator('body')).toHaveAttribute('data-density', 'compact');
   await density(page, false);
   await page.reload();
   await expect(page.locator('#remote-view')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Compact', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  await expect(page.locator('#density-toggle')).toHaveText('Compact');
   await expect(page.locator('body')).toHaveAttribute('data-density', 'auto');
   expect(await page.evaluate(() => window.layoutPickerCalls)).toBe(0);
 });
@@ -123,7 +119,7 @@ test('Auto fits target windows and Compact uses a readable phone layout without 
   test.setTimeout(60_000);
   await preview(page);
   for (const appearance of ['light', 'dark']) {
-    await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption(appearance);
+    await chooseAppearance(page, appearance);
     for (const size of [
       { width: 1280, height: 720 },
       { width: 1024, height: 640 },
@@ -180,7 +176,7 @@ test('both preview views pass accessibility checks in Auto and Compact', async (
   test.setTimeout(60_000);
   await preview(page);
   for (const appearance of ['light', 'dark']) {
-    await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption(appearance);
+    await chooseAppearance(page, appearance);
     for (const compact of [false, true]) {
       await density(page, compact);
       for (const view of ['Controls', 'Remote']) {

@@ -14,6 +14,7 @@ let noticeTimer = null;
 let hostTimer = null;
 let hostStopped = false;
 let pending = null;
+const sliderDrafts = new Map();
 let adjustment = 'volume';
 const labels = { volume: 'Volume', bass: 'Bass', treble: 'Treble' };
 const effects = [
@@ -89,7 +90,15 @@ $$('[data-profile-list]').forEach((list) => {
 function message(text, kind = '') {
   if ($('#message').textContent === text && $('#message').className === 'message ' + kind) return;
   $('#message').textContent = text;
+  if (text.includes('Choose soundbar')) {
+    const end = text.indexOf('Choose soundbar') + 'Choose soundbar'.length;
+    const location = document.createElement('span');
+    location.className = 'chooser-location';
+    location.textContent = ' in device settings';
+    $('#message').replaceChildren(text.slice(0, end), location, text.slice(end));
+  }
   $('#message').className = 'message ' + kind;
+  $('#message').dataset.welcome = String(text === 'Connect your soundbar to begin.');
   // A confirmation timeout can clear pending after setting its message.
   queueMicrotask(() => {
     if (!pending || preview)
@@ -123,6 +132,7 @@ function render() {
   const state = remote.state;
   const connected = remote.status === 'connected';
   const connecting = ['connecting', 'identifying', 'scanning'].includes(remote.status);
+  if (!connected) sliderDrafts.clear();
   const enabled = connected; // Determine availability before applying the temporary write lock.
   $('#native-options').hidden = !hardware.remembers;
   $('#web-help').hidden = hardware.remembers;
@@ -158,6 +168,9 @@ function render() {
         : hardware.auto && hardware.info?.rememberedName
           ? 'Reconnect'
           : 'Connect soundbar';
+  const connectLabel = $('#connect .connect-label').textContent;
+  $('#connect .connect-short').textContent = connectLabel.startsWith('Connect ') ? 'Connect' : connectLabel;
+  $('#connect').title = connectLabel;
   $('#demo span').textContent = preview ? 'Exit demo' : 'Try demo';
   $('#demo').hidden = !preview && remote.status !== 'disconnected';
   $('#demo').disabled = busy || (!preview && !['disconnected'].includes(remote.status));
@@ -172,12 +185,22 @@ function render() {
     element.disabled = !enabled;
   });
   for (const name of ['volume', 'bass', 'treble']) {
-    const known = Number.isFinite(state[name]);
-    $('#' + name + '-value').textContent = known
-      ? (name !== 'volume' && state[name] > 0 ? '+' : '') + state[name]
-      : '--';
-    if (document.activeElement !== $('#' + name)) $('#' + name).value = known ? state[name] : 0;
+    const draft = sliderDrafts.get(name);
+    const requested = connected && pending?.key === name ? pending.value : undefined;
+    const value = draft ?? requested ?? state[name];
+    const known = Number.isFinite(value);
+    const unconfirmed = !preview && (draft !== undefined || requested !== undefined);
+    const output = $('#' + name + '-value');
+    output.textContent = known ? (name !== 'volume' && value > 0 ? '+' : '') + value : '--';
+    output.setAttribute('aria-busy', String(unconfirmed));
     const slider = $('#' + name);
+    slider.value = known ? value : 0;
+    if (unconfirmed)
+      slider.setAttribute(
+        'aria-valuetext',
+        value + (draft !== undefined ? ', adjusting' : ', waiting for soundbar'),
+      );
+    else slider.removeAttribute('aria-valuetext');
     slider.style.setProperty(
       '--fill',
       ((Number(slider.value) - Number(slider.min)) / (Number(slider.max) - Number(slider.min))) * 100 + '%',
@@ -288,7 +311,7 @@ function render() {
   $('#remote-mode-value').textContent = activeMode?.name ?? '--';
   $('#remote-volume-value').textContent =
     state.volume === undefined ? '--' : state.volume + ' / 100' + (state.mute === 1 ? ' · Muted' : '');
-  $('#remote-power-value').textContent = power;
+  $('#remote-power-value').textContent = power === 'Power unknown' ? 'Unknown' : power;
   const adjustedValue = state[adjustment];
   $('#adjustment-value').textContent =
     labels[adjustment] +
@@ -312,10 +335,16 @@ function render() {
         (element.dataset.eq !== undefined &&
           pending.key === 'eq' &&
           Number(element.dataset.eq) === pending.value) ||
+        (element.dataset.profile !== undefined &&
+          pending.key === 'profile' &&
+          Number(element.dataset.profile) === pending.value) ||
         element.dataset.setting === pending.key ||
         element.dataset.toggle === pending.key ||
         element.dataset.reset === pending.key);
-    element.setAttribute('aria-busy', String(Boolean(requested)));
+    element.setAttribute(
+      'aria-busy',
+      String(Boolean(requested || (!preview && sliderDrafts.has(element.dataset.setting)))),
+    );
   });
   $('#firmware').textContent = state.version ?? '--';
   $('#last-report').textContent = remote.lastReport
@@ -347,7 +376,7 @@ function bindRemote(instance) {
     if (remote !== instance) return;
     if (!preview && pending && instance.state[pending.key] === pending.value) {
       clearTimeout(noticeTimer);
-      message(pending.label + ' confirmed by the soundbar.');
+      message('');
       pending = null;
     }
     render();
@@ -363,14 +392,13 @@ async function act(operation, { key, value, label = 'Command' } = {}) {
   const ticket = connectionTicket;
   busy = true;
   pending = key ? { key, value, label } : null;
-  message(preview ? 'Updating preview...' : 'Sending ' + label.toLowerCase() + '...');
+  message(preview ? 'Updating preview...' : '');
   render();
   try {
     await operation();
     if (ticket !== connectionTicket) return;
     if (preview) previewMessage();
     else if (pending || !key) {
-      message(label + ' sent. Waiting for the soundbar to report its state.');
       noticeTimer = setTimeout(() => {
         if (remote.status === 'connected' && (pending || !key)) {
           message(
@@ -379,6 +407,7 @@ async function act(operation, { key, value, label = 'Command' } = {}) {
               ' yet. Refresh the device state or export the connection log.',
           );
           pending = null;
+          render();
         }
       }, 4500);
     }
@@ -481,7 +510,6 @@ for (const type of ['pointerdown', 'click', 'keydown', 'input', 'change']) {
       event.preventDefault();
       event.stopImmediatePropagation();
       if ((type === 'input' || type === 'change') && control.dataset.setting) {
-        control.value = remote.state[control.dataset.setting] ?? 0;
         render();
       }
     },
@@ -551,16 +579,14 @@ $$('[data-toggle]').forEach((button) =>
 );
 $$('[data-setting]').forEach((input) => {
   input.addEventListener('input', () => {
-    input.style.setProperty(
-      '--fill',
-      ((Number(input.value) - Number(input.min)) / (Number(input.max) - Number(input.min))) * 100 + '%',
-    );
-    $('#' + input.id + '-value').textContent =
-      (input.id !== 'volume' && Number(input.value) > 0 ? '+' : '') + input.value;
+    sliderDrafts.set(input.dataset.setting, Number(input.value));
+    render();
   });
-  input.addEventListener('change', () =>
-    change(input.dataset.setting, Number(input.value), labels[input.dataset.setting]),
-  );
+  input.addEventListener('change', () => {
+    const value = Number(input.value);
+    sliderDrafts.delete(input.dataset.setting);
+    change(input.dataset.setting, value, labels[input.dataset.setting]);
+  });
 });
 $$('[data-control]').forEach((button) =>
   button.addEventListener('click', () =>

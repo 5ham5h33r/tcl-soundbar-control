@@ -2,6 +2,20 @@
 
 This is a design and engineering review using the five questions below. Automated checks and hardware checks are recorded separately; this is not a substitute for observing first-time users.
 
+## Current compact review (unpublished local preview)
+
+1. **Where will users drop off?** Finding the correct Bluetooth control device remains the largest setup risk. Two adjacent Connect/Choose actions also made a routine task look like a decision. Compact now keeps Connect as its one connection action. Choose soundbar remains in device settings and in the expanded header, with its recovery behavior unchanged. Theme no longer competes visually with audio controls.
+2. **Which assumptions failed?** Users should not need to distinguish connecting to a saved device from opening a new picker. They also do not naturally distinguish X from hiding to the tray: the owner's question exposed that gap. X and tray hiding now preserve the same page and connection. Exit is the explicit way to close the controls and disconnect. This resolves the reported close-versus-hide expectation gap in the native window layer.
+3. **Three edge cases.** A pending or retrying connection must still permit a new manual choice from device settings. Resizing must preserve the same chooser node/handler and avoid moving a focused action into a closed dialog. Appearance must work with blocked storage, an already-selected choice, keyboard navigation, Escape and outside-click dismissal. Tests cover these cases, along with stale state on disconnect and normal scrolling in unusually short windows.
+4. **Three familiar-app checks.** Against Windows Settings, secondary preferences should stay quiet and retain readable labels when opened. Against Apple Home's accessory-control pattern, the main surface should prioritize the current device and its controls over setup actions. Against the requested G-Helper tray interaction, hide/show should reuse the same window and session. The native frame now follows the requested persistent-tray flow: X hides, Exit closes, and a covered window is revealed on one tray click.
+5. **Low context, no technical experience, or bad Wi-Fi?** Connect is the clear first step. Recovery copy points to device settings, icon controls have accessible names and hover explanations, and the theme popup names all three options. Runtime assets and controls stay local. Bluetooth discovery, competing phone connections, and the unsigned executable remain practical friction points.
+
+**Verdict:** the compact hierarchy is clearer; this is a design review supported by automated checks, not a usability-study result or a guarantee of Bluetooth availability. Both views, palettes, fitted window sizes, manual recovery, appearance dismissal, and native tray session preservation are checked. Native session tests use simulated Bluetooth; the owner's physical close/reopen report is not dismissed by those tests. Bluetooth transport and reconnection logic are unchanged. Compact now uses one toolbar row and a shorter bottom-right panel, with both views checked at the resulting content size.
+
+## Earlier review passes
+
+The following records earlier decisions and evidence. The current compact review above and DESIGN.md take precedence where presentation has changed.
+
 ## 1. Where are users most likely to drop off?
 
 **Downloading and starting the app.** Requiring Node, a terminal, and a remembered URL would block many users. The Windows release is a single executable that opens the browser and keeps a notification-area menu for reopening or exiting. It is unsigned; Windows' unfamiliar-publisher prompt remains a first-launch friction point. Signing needs a publisher certificate and is not implied by a successful build.

@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import threading
+import time
 
 
 class Placement(ctypes.Structure):
@@ -19,17 +20,47 @@ class MonitorInfo(ctypes.Structure):
 
 
 def compact_bounds(work, current, dpi=96):
-    """Return a centered phone window inside the current monitor's work area."""
+    """Dock a phone window at the current monitor's bottom-right work-area edge."""
     left, top, right, bottom = work
     scale = dpi / 96
-    margin = min(round(12 * scale), max(0, (right - left - 1) // 2),
+    margin = min(round(4 * scale), max(0, (right - left - 1) // 2),
                  max(0, (bottom - top - 1) // 2))
-    # G-Helper outer window measured at 200% scaling: 821 x 1415 physical pixels.
+    # Retain the G-Helper reference width. The shorter 640-DIP height removes
+    # spare space after the one-row toolbar while keeping readable controls.
     width = min(round(821 * dpi / 192), right - left - 2 * margin)
-    height = min(round(1415 * dpi / 192), bottom - top - 2 * margin)
+    height = min(round(1280 * dpi / 192), bottom - top - 2 * margin)
+    return right - width - margin, bottom - height - margin, width, height
+
+
+def expanded_bounds(work, current, dpi=96):
+    """A useful wide default when there is no previous expanded placement."""
+    left, top, right, bottom = work
+    margin = min(round(12 * dpi / 96), max(0, (right - left - 1) // 2),
+                 max(0, (bottom - top - 1) // 2))
+    width = min(round(1100 * dpi / 96), right - left - 2 * margin)
+    height = min(round(760 * dpi / 96), bottom - top - 2 * margin)
     x = max(left + margin, min(round((current[0] + current[2] - width) / 2), right - width - margin))
     y = max(top + margin, min(round((current[1] + current[3] - height) / 2), bottom - height - margin))
     return x, y, width, height
+
+
+def expanded_placement(value, dpi=96):
+    """Ignore corrupt or phone-sized saved placements; keep real user window sizes."""
+    try:
+        raw = bytes.fromhex(value)
+        if len(raw) != ctypes.sizeof(Placement):
+            return None
+        normal = Placement.from_buffer_copy(raw)
+        rect = normal.rcNormalPosition
+        if normal.length != ctypes.sizeof(Placement) or rect.bottom <= rect.top:
+            return None
+        if normal.showCmd != 3 and rect.right - rect.left <= 520 * dpi / 96:
+            return None
+        normal.showCmd = 3 if normal.showCmd == 3 else 1
+        normal.flags = 0
+        return normal
+    except (ValueError, TypeError):
+        return None
 
 
 class WindowLayout:
@@ -38,15 +69,23 @@ class WindowLayout:
         self.find_window = find_window
         self.lock = threading.Lock()
 
+    def _wait_for_window(self, timeout=3):
+        deadline = time.monotonic() + timeout
+        while True:
+            window = self.find_window()
+            if window:
+                return window
+            if time.monotonic() >= deadline:
+                raise RuntimeError("The app window is unavailable. Try resizing it again.")
+            time.sleep(.05)
+
     def __call__(self, mode):
         if mode not in ("compact", "auto"):
             raise ValueError("Unknown window layout.")
         if os.name != "nt":
             raise RuntimeError("Window resizing is available in the Windows app.")
         with self.lock:
-            window = self.find_window()
-            if not window:
-                raise RuntimeError("The app window is not ready. Try Compact again.")
+            window = self._wait_for_window()
             user = ctypes.WinDLL("user32", use_last_error=True)
             user.SetThreadDpiAwarenessContext.argtypes = [ctypes.c_void_p]
             user.SetThreadDpiAwarenessContext.restype = ctypes.c_void_p
@@ -78,31 +117,31 @@ class WindowLayout:
         placement = Placement(length=ctypes.sizeof(Placement))
         if not user.GetWindowPlacement(window, ctypes.byref(placement)):
             raise RuntimeError("Could not read the app window size.")
+        rect = wintypes.RECT()
+        info = MonitorInfo(cbSize=ctypes.sizeof(MonitorInfo))
+        monitor = user.MonitorFromWindow(window, 2)
+        if not user.GetWindowRect(window, ctypes.byref(rect)) or not user.GetMonitorInfoW(monitor, ctypes.byref(info)):
+            raise RuntimeError("Could not read the app's screen area.")
+        dpi = user.GetDpiForWindow(window) or 96
+        work = tuple(getattr(info.rcWork, k) for k in ("left", "top", "right", "bottom"))
+        current = tuple(getattr(rect, k) for k in ("left", "top", "right", "bottom"))
         if mode == "compact":
-            if saved.get("mode") != "compact" or "normal" not in saved:
+            # Tray opens may already be small. Never overwrite a useful wide placement with that.
+            if expanded_placement(bytes(placement).hex(), dpi):
                 saved["normal"] = bytes(placement).hex()
-            rect = wintypes.RECT()
-            info = MonitorInfo(cbSize=ctypes.sizeof(MonitorInfo))
-            monitor = user.MonitorFromWindow(window, 2)
-            if not user.GetWindowRect(window, ctypes.byref(rect)) or not user.GetMonitorInfoW(monitor, ctypes.byref(info)):
-                raise RuntimeError("Could not read the app's screen area.")
-            bounds = compact_bounds(tuple(getattr(info.rcWork, k) for k in ("left", "top", "right", "bottom")),
-                                    tuple(getattr(rect, k) for k in ("left", "top", "right", "bottom")),
-                                    user.GetDpiForWindow(window) or 96)
+            bounds = compact_bounds(work, current, dpi)
+        else:
+            normal = expanded_placement(saved.get("normal"), dpi)
+            if normal:
+                if not user.SetWindowPlacement(window, ctypes.byref(normal)):
+                    raise RuntimeError("Windows could not restore the app window.")
+                bounds = None
+            else:
+                bounds = expanded_bounds(work, current, dpi)
+        if bounds:
             user.ShowWindow(window, 9)
             if not user.SetWindowPos(window, None, *bounds, 0x0014):
                 raise RuntimeError("Windows could not resize the app window.")
-        elif saved.get("mode") == "compact" and "normal" in saved:
-            try:
-                normal = Placement.from_buffer_copy(bytes.fromhex(saved["normal"]))
-                if normal.length != ctypes.sizeof(Placement):
-                    raise ValueError()
-                normal.showCmd = 3 if normal.showCmd == 3 else 1
-                normal.flags = 0
-            except (ValueError, TypeError):
-                raise RuntimeError("The previous window size could not be restored. Resize the window manually.") from None
-            if not user.SetWindowPlacement(window, ctypes.byref(normal)):
-                raise RuntimeError("Windows could not restore the app window.")
         saved["mode"] = mode
         self.file.write_text(json.dumps(saved), encoding="utf-8")
         return dict(mode=mode)

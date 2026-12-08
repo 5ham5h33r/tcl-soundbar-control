@@ -208,15 +208,10 @@
         <path d="M8 12H3" />
       </symbol>
       <symbol id="i-compact" viewBox="0 0 24 24">
-        <path d="M14 15h1" />
-        <path d="M14 9h1" />
-        <path d="M19 15h2" />
-        <path d="M19 9h2" />
-        <path d="M3 15h2" />
-        <path d="M3 9h2" />
-        <path d="M9 15h1" />
-        <path d="M9 9h1" />
-        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <path d="m3 3 6 6m0-6v6H3m18 12-6-6m0 6v-6h6" />
+      </symbol>
+      <symbol id="i-expand" viewBox="0 0 24 24">
+        <path d="M15 3h6v6m0-6-7 7M9 21H3v-6m0 6 7-7" />
       </symbol>
       <symbol id="i-help" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10" />
@@ -324,7 +319,6 @@
             <button
               id="density-toggle"
               class="density-button"
-              aria-pressed="false"
               aria-controls="dashboard-view remote-view"
               title="Use a compact layout"
             >
@@ -332,12 +326,14 @@
             </button>
           </div>
           <button id="connect" class="primary-button">
-            <svg aria-hidden="true"><use href="#i-bluetooth" /></svg><span>Connect soundbar</span>
+            <svg aria-hidden="true"><use href="#i-bluetooth" /></svg
+            ><span class="connect-label">Connect soundbar</span
+            ><span class="connect-short" aria-hidden="true">Connect</span>
           </button>
         </div>
       </header>
       <div class="connection-feedback">
-        <div id="message" class="message" role="status" aria-live="polite">
+        <div id="message" class="message" data-welcome="true" role="status" aria-live="polite">
           Connect your soundbar to begin.
         </div>
         <button
@@ -376,7 +372,13 @@
                   </div>
                 </div>
                 <div class="volume-scale">
-                  <button class="step-button" data-control="volumeDown" aria-label="Decrease volume" disabled>
+                  <button
+                    class="step-button"
+                    data-control="volumeDown"
+                    aria-label="Decrease volume"
+                    title="Decrease volume"
+                    disabled
+                  >
                     <svg aria-hidden="true"><use href="#i-minus" /></svg>
                   </button>
                   <label class="sr-only" for="volume">Volume</label>
@@ -390,7 +392,13 @@
                     data-setting="volume"
                     disabled
                   />
-                  <button class="step-button" data-control="volumeUp" aria-label="Increase volume" disabled>
+                  <button
+                    class="step-button"
+                    data-control="volumeUp"
+                    aria-label="Increase volume"
+                    title="Increase volume"
+                    disabled
+                  >
                     <svg aria-hidden="true"><use href="#i-plus" /></svg>
                   </button>
                 </div>
@@ -413,6 +421,7 @@
                         class="icon-button"
                         data-control="previous"
                         aria-label="Previous track"
+                        title="Previous track"
                         disabled
                       >
                         <svg aria-hidden="true"><use href="#i-previous" /></svg></button
@@ -421,10 +430,17 @@
                         class="icon-button"
                         data-control="playPause"
                         aria-label="Play or pause"
+                        title="Play or pause"
                         disabled
                       >
                         <svg aria-hidden="true"><use href="#i-play" /></svg></button
-                      ><button class="icon-button" data-control="next" aria-label="Next track" disabled>
+                      ><button
+                        class="icon-button"
+                        data-control="next"
+                        aria-label="Next track"
+                        title="Next track"
+                        disabled
+                      >
                         <svg aria-hidden="true"><use href="#i-next" /></svg>
                       </button>
                     </div>
@@ -540,6 +556,7 @@
                     class="remote-key"
                     data-toggle="mute"
                     aria-label="Mute"
+                    title="Mute"
                     aria-pressed="false"
                     disabled
                   >
@@ -575,13 +592,20 @@
                   </button>
                 </div>
                 <div class="direction-pad">
-                  <button class="pad-key pad-up" data-remote-step="1" aria-label="Increase volume" disabled>
+                  <button
+                    class="pad-key pad-up"
+                    data-remote-step="1"
+                    aria-label="Increase volume"
+                    title="Increase volume"
+                    disabled
+                  >
                     +
                   </button>
                   <button
                     class="pad-key pad-left"
                     data-control="previous"
                     aria-label="Previous track"
+                    title="Previous track"
                     disabled
                   >
                     <svg aria-hidden="true"><use href="#i-previous" /></svg>
@@ -590,17 +614,25 @@
                     class="pad-key pad-center"
                     data-control="playPause"
                     aria-label="Play or pause"
+                    title="Play or pause"
                     disabled
                   >
                     <svg aria-hidden="true"><use href="#i-play" /></svg>
                   </button>
-                  <button class="pad-key pad-right" data-control="next" aria-label="Next track" disabled>
+                  <button
+                    class="pad-key pad-right"
+                    data-control="next"
+                    aria-label="Next track"
+                    title="Next track"
+                    disabled
+                  >
                     <svg aria-hidden="true"><use href="#i-next" /></svg>
                   </button>
                   <button
                     class="pad-key pad-down"
                     data-remote-step="-1"
                     aria-label="Decrease volume"
+                    title="Decrease volume"
                     disabled
                   >
                     −
@@ -738,6 +770,14 @@
           <button id="demo" title="Try simulated controls without connecting to a soundbar">
             <svg aria-hidden="true"><use href="#i-preview" /></svg><span>Try demo</span>
           </button>
+          <button
+            id="appearance-toggle"
+            popovertarget="appearance-popover"
+            aria-label="Appearance"
+            title="Appearance: System"
+          >
+            <svg aria-hidden="true"><use href="#i-appearance" /></svg>
+          </button>
           <label class="appearance-picker" for="appearance">
             <svg aria-hidden="true"><use href="#i-appearance" /></svg>
             <span>Appearance</span>
@@ -750,6 +790,28 @@
         </div>
         <span id="footer-mode" class="sr-only">Local Bluetooth control</span>
       </footer>
+    </div>
+
+    <div
+      id="appearance-popover"
+      class="appearance-popover"
+      popover="auto"
+      role="dialog"
+      aria-labelledby="appearance-heading"
+    >
+      <h2 id="appearance-heading">Appearance</h2>
+      <button data-appearance="system" aria-pressed="true">
+        <svg aria-hidden="true"><use href="#i-tv" /></svg><span>System</span
+        ><svg class="appearance-check" aria-hidden="true"><use href="#i-check" /></svg>
+      </button>
+      <button data-appearance="light" aria-pressed="false">
+        <svg aria-hidden="true"><use href="#i-light" /></svg><span>Light</span
+        ><svg class="appearance-check" aria-hidden="true"><use href="#i-check" /></svg>
+      </button>
+      <button data-appearance="dark" aria-pressed="false">
+        <svg aria-hidden="true"><use href="#i-effect-night" /></svg><span>Dark</span
+        ><svg class="appearance-check" aria-hidden="true"><use href="#i-check" /></svg>
+      </button>
     </div>
 
     <dialog id="input-dialog" aria-labelledby="remote-input-heading">
@@ -816,10 +878,15 @@
         sent over Bluetooth.
       </p>
       <p id="native-help" hidden>
-        Turn on Windows Bluetooth and your soundbar, then select Choose soundbar and pick
-        <code>tcl_...S55H...</code>. Automatic reconnection is optional in device details. If Windows keeps
-        retrying, Choose soundbar opens the picker again. To exit the Windows app, right-click its wave icon
-        in the notification area and choose Exit.
+        Turn on Windows Bluetooth and your soundbar, then click Connect and pick
+        <code>tcl_...S55H...</code>. Automatic reconnection is optional in device details. If a connection is
+        stuck, open Device &amp; connection details and use Choose soundbar. Expanded view also shows Choose
+        soundbar next to Connect.
+      </p>
+      <p id="tray-help" hidden>
+        To keep your connection, click the soundbar's wave icon in the Windows notification area to hide or
+        show the controls. The window's X also hides the controls and keeps the Bluetooth connection alive.
+        Right-click the tray icon and choose Exit to close the app and disconnect.
       </p>
       <p id="web-help">
         Use Chrome or Edge on Windows with Bluetooth enabled. Turn on the soundbar, click Connect, and choose
@@ -848,6 +915,10 @@
           <svg aria-hidden="true"><use href="#i-close" /></svg>
         </button>
       </div>
+      <section id="compact-connection" class="compact-connection" hidden>
+        <h3>Connection</h3>
+        <p>Choose your soundbar again if a connection is stuck, or select a different one.</p>
+      </section>
       <section id="native-options" class="connection-preferences" hidden>
         <h3>Your soundbar</h3>
         <p id="remembered-device">No soundbar saved yet</p>
