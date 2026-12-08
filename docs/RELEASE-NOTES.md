@@ -1,17 +1,12 @@
-Download **TCL-Soundbar-Control.exe** and double-click it. Existing users can replace their old EXE in the same folder; the browser profile and saved preferences stay in place.
+Download **TCL-Soundbar-Control.exe** and replace the old EXE in the same folder. Your existing shortcut, soundbar permission and preferences stay in place.
 
-- **Run at Windows startup:** a checkable tray-menu option starts the app quietly beside the clock when you sign in. Off by default, for your Windows account only. No administrator access is needed.
-- **X now hides to the tray** and keeps the existing soundbar session alive. Choose **Exit** from the tray menu to shut down completely.
-- **One-click tray behavior:** a covered or minimized panel comes forward; clicking while the panel is exposed hides it. The title-bar minimize button also hides to the tray.
-- **Compact docks at the bottom-right**, closer to the taskbar. Expand restores the previous window size and position. The shorter window scales with the display.
-- **A cleaner compact toolbar:** Controls/Remote, Expand, then Connect. Appearance is a small menu; Choose soundbar remains available in device settings, even during connection attempts. Light, Dark, System, and the physical Remote view remain available.
-- **Smoother sliders:** volume, bass and treble keep the requested position while awaiting a soundbar report. A failure, missing-response warning or disconnection restores the appropriate reported/unknown state.
-- **Quieter feedback:** no routine "Sending...", "sent", or success confirmation text after setting changes. Busy controls indicate pending changes; failures and missing-response warnings still appear.
+- **Always on top:** right-click the tray icon and check **Always on top** to keep the controls above ordinary windows. Uncheck it to return to normal window behavior.
+- The choice is off by default and remembered across app restarts. It applies immediately without reopening the controls or changing the Bluetooth session.
+- Pinning stays set through tray hide/show and Compact/Expand. X and minimize still hide the app to the tray; pinning does not force a hidden window to appear.
+- Always on top and Run at Windows startup are grouped together in the tray menu. If Windows cannot apply the change or the preference cannot be saved, the app shows a notification.
 
-Bluetooth transport, protocol packets and reconnection behavior are unchanged. The new window hosts the same Chrome/Edge Bluetooth page. No cloud account or internet connection is required for local control.
+Bluetooth transport, protocol and reconnection behavior are unchanged. Controls, Remote, Light, Dark and System appearance remain available.
 
 Windows 10/11 x64, Bluetooth LE, and Chrome or Edge are required. No npm, Node.js, Python installation, or installer is needed. The executable is unsigned; SHA256SUMS.txt and dependency notices are included.
-
-Startup registration points to the EXE's current location. Keep it in a permanent folder; enable startup again if you move it. Startup opens only the tray; Bluetooth control begins when you open the controls. Use the same tray option to turn startup off.
 
 New AI Sonic calibration and firmware updates still use TCL Home. Power and track commands remain implemented but have not been physically verified.

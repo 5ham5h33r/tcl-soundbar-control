@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 APP_ID = "tcl-s55h-control"
 PUBLIC = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "public"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -269,7 +269,11 @@ def make_tray_popup(port, data_dir):
     def report_error(error):
         if os.name == "nt":
             ctypes.windll.user32.MessageBoxW(None, error, "Soundbar controls", 0x10)
-    return TrayPopup(find_window, launch, on_error=report_error)
+    from desktop.always_on_top import AlwaysOnTop
+    from desktop.tray_popup import NativePopup
+    native = NativePopup()
+    preference = AlwaysOnTop(data_dir, find_window, native.set_topmost)
+    return TrayPopup(find_window, launch, native=native, on_error=report_error, always_on_top=preference)
 
 
 def existing_port(data_dir):
@@ -370,7 +374,7 @@ def main():
                 popup.stop()
                 icon.stop()
             from desktop.startup import WindowsStartup
-            tray.menu = tray_menu(pystray, popup, exit_app, WindowsStartup())
+            tray.menu = tray_menu(pystray, popup, exit_app, WindowsStartup(), popup.always_on_top)
             def ready(icon):
                 icon.visible = True
                 if not args.no_browser:
