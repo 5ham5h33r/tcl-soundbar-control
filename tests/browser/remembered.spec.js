@@ -203,6 +203,6 @@ test('a cancelled connection cannot disconnect or overwrite a newer manual selec
   await expect(page.locator('#volume-value')).toHaveText('24');
   await page.evaluate(() => window.releaseOldConnection());
   await expect(page.locator('#status-text')).toHaveText('Connected');
-  await expect(page.locator('#message')).toContainText('Connected');
+  await expect(page.locator('#message')).toBeEmpty();
   expect(await page.evaluate(() => window.testPickerCount)).toBe(2);
 });

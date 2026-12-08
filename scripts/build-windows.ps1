@@ -10,6 +10,6 @@ if (-not (Test-Path -LiteralPath $python)) {
 if ($LASTEXITCODE -ne 0) { throw 'Could not install build dependencies.' }
 & $python -m scripts.collect_notices
 if ($LASTEXITCODE -ne 0) { throw 'Could not collect dependency licenses.' }
-& $python -m PyInstaller --noconfirm --clean --paths . --onefile --windowed --noupx --name TCL-Soundbar-Control --icon artifacts/soundbar.ico --add-data 'public:public' --add-data 'dist/THIRD-PARTY-NOTICES.txt:public' --collect-all pystray desktop/app.py
+& $python -m PyInstaller --noconfirm --clean --paths . --onefile --windowed --noupx --name TCL-Soundbar-Control --icon artifacts/soundbar.ico --add-data 'public:public' --add-data 'dist/THIRD-PARTY-NOTICES.txt:public' --collect-all pystray --collect-data winrt.windows.media.control --collect-data winrt.windows.storage.streams --collect-data winrt.windows.foundation --collect-data winrt.windows.foundation.collections desktop/app.py
 if ($LASTEXITCODE -ne 0) { throw 'Windows build failed.' }
 Get-FileHash -Algorithm SHA256 dist/TCL-Soundbar-Control.exe

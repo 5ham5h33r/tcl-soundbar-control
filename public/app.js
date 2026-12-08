@@ -368,8 +368,7 @@ function bindRemote(instance) {
       pending = null;
       if (!busy) message('Disconnected. Use Choose soundbar to connect.');
     }
-    if (instance.remembers && instance.status === 'connected')
-      message('Connected to your saved soundbar. Values follow live device reports.');
+    if (instance.remembers && instance.status === 'connected') message('');
     render();
   });
   instance.addEventListener('state', () => {
@@ -398,9 +397,9 @@ async function act(operation, { key, value, label = 'Command' } = {}) {
     await operation();
     if (ticket !== connectionTicket) return;
     if (preview) previewMessage();
-    else if (pending || !key) {
+    else if (pending) {
       noticeTimer = setTimeout(() => {
-        if (remote.status === 'connected' && (pending || !key)) {
+        if (remote.status === 'connected' && pending) {
           message(
             'No confirmation for ' +
               label.toLowerCase() +
@@ -463,11 +462,7 @@ async function connectSoundbar(forcePicker = false) {
       );
       return;
     }
-    message(
-      hardware.lastReport
-        ? 'Connected. Values follow soundbar reports.'
-        : 'Bluetooth connected. Waiting for device reports.',
-    );
+    message('');
   } catch (error) {
     if (ticket !== connectionTicket) return;
     message(

@@ -8,10 +8,12 @@
     <title>TCL S55H · Soundbar control</title>
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <script src="/theme.js"></script>
+    <script src="/focus.js" defer></script>
     <link rel="stylesheet" href="/style.css" />
     <script type="module" src="/layout.js"></script>
     <script type="module" src="/app.js"></script>
     <script type="module" src="/selection.js"></script>
+    <script type="module" src="/media.js"></script>
   </head>
   <body>
     <!-- Lucide 1.88.0 icons, ISC/MIT notices: /ICONS-LICENSE.txt. Optical connector is original. -->
@@ -353,7 +355,12 @@
               <section class="volume-section" aria-labelledby="volume-heading">
                 <div class="listening-display">
                   <div class="volume-title">
-                    <h2 id="volume-heading">Volume<span class="display-muted-state">Muted</span></h2>
+                    <h2 id="volume-heading">
+                      Volume<span class="display-muted-state"
+                        ><svg aria-hidden="true"><use href="#i-mute" /></svg
+                        ><span class="sr-only">Muted</span></span
+                      >
+                    </h2>
                     <div class="volume-reading">
                       <output id="volume-value" for="volume">--</output><span class="volume-max">/ 100</span>
                     </div>
@@ -402,6 +409,32 @@
                     <svg aria-hidden="true"><use href="#i-plus" /></svg>
                   </button>
                 </div>
+                <section id="now-playing" class="now-playing" aria-label="Now playing on this PC" hidden>
+                  <img id="media-artwork" class="media-artwork" width="44" height="44" alt="" hidden />
+                  <span
+                    id="media-artwork-placeholder"
+                    class="media-artwork media-placeholder"
+                    aria-hidden="true"
+                    ><svg><use href="#i-mode-music" /></svg
+                  ></span>
+                  <div class="media-copy">
+                    <div class="media-provider">
+                      <svg id="media-spotify" viewBox="0 0 24 24" aria-hidden="true" hidden>
+                        <circle cx="12" cy="12" r="12" fill="currentColor" />
+                        <path
+                          d="M5 9c4-1.5 9-1 13 1M6 12c3-1 7-1 11 1M7 15c3-.8 6-.5 9 1"
+                          fill="none"
+                          stroke="#121212"
+                          stroke-width="1.7"
+                          stroke-linecap="round"
+                        />
+                      </svg>
+                      <svg id="media-generic" aria-hidden="true"><use href="#i-mode-music" /></svg>
+                      <span id="media-app"></span><span aria-hidden="true">·</span><span>On this PC</span>
+                    </div>
+                    <strong id="media-title"></strong><span id="media-artist"></span>
+                  </div>
+                </section>
                 <div class="volume-actions">
                   <button id="mute" class="text-button" data-toggle="mute" aria-pressed="false" disabled>
                     <svg aria-hidden="true"><use href="#i-mute" /></svg><span>Mute</span>
@@ -415,7 +448,12 @@
                   >
                     <svg aria-hidden="true"><use href="#i-power" /></svg><span id="power-text">Power</span>
                   </button>
-                  <div class="playback-strip" role="group" aria-label="Playback">
+                  <div
+                    id="soundbar-playback"
+                    class="playback-strip"
+                    role="group"
+                    aria-label="Soundbar playback"
+                  >
                     <div>
                       <button
                         class="icon-button"
@@ -445,7 +483,42 @@
                       </button>
                     </div>
                   </div>
+                  <div
+                    id="pc-playback"
+                    class="playback-strip"
+                    role="group"
+                    aria-label="Playback on this PC"
+                    hidden
+                  >
+                    <div>
+                      <button
+                        class="icon-button"
+                        data-media="previous"
+                        aria-label="Previous track on this PC"
+                        title="Previous track on this PC"
+                      >
+                        <svg aria-hidden="true"><use href="#i-previous" /></svg>
+                      </button>
+                      <button
+                        id="pc-play-pause"
+                        class="icon-button"
+                        aria-label="Play on this PC"
+                        title="Play on this PC"
+                      >
+                        <svg aria-hidden="true"><use href="#i-play" /></svg>
+                      </button>
+                      <button
+                        class="icon-button"
+                        data-media="next"
+                        aria-label="Next track on this PC"
+                        title="Next track on this PC"
+                      >
+                        <svg aria-hidden="true"><use href="#i-next" /></svg>
+                      </button>
+                    </div>
+                  </div>
                 </div>
+                <p id="media-feedback" class="media-feedback" role="status" aria-live="polite"></p>
                 <p id="control-feedback" class="feedback-inline" aria-hidden="true"></p>
               </section>
               <section class="source-section" aria-labelledby="sources-heading">
@@ -933,6 +1006,17 @@
           <svg aria-hidden="true"><use href="#i-forget" /></svg><span>Forget soundbar</span>
         </button>
         <a href="/THIRD-PARTY-NOTICES.txt" target="_blank" rel="noopener">Third-party notices</a>
+      </section>
+      <section id="media-options" class="connection-preferences" hidden>
+        <h3>On this PC</h3>
+        <label class="check-label"
+          ><input type="checkbox" id="show-now-playing" checked /> Show Now Playing</label
+        >
+        <p class="muted">
+          Show the current Windows media player below volume in Controls. Playback buttons control that
+          player. Track details and artwork stay on this laptop.
+        </p>
+        <p id="media-settings-status" class="muted" role="status"></p>
       </section>
       <dl class="device-details">
         <div>

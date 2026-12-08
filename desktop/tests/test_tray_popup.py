@@ -119,11 +119,11 @@ class PopupTests(unittest.TestCase):
         native.show.assert_not_called()
 
     def test_geometry_uses_reference_width_and_shorter_panel_height_at_current_scaling(self):
-        self.assertEqual(popup_bounds((0, 0, 2880, 1736), 192), (2051, 448, 821, 1280))
+        self.assertEqual(popup_bounds((0, 0, 2880, 1736), 192), (2051, 400, 821, 1328))
 
     def test_reference_size_scales_with_the_destination_display(self):
-        for dpi, expected in [(96, (410,640)), (120, (513,800)),
-                              (144, (616,960)), (192, (821,1280)), (240, (1026,1600))]:
+        for dpi, expected in [(96, (410,664)), (120, (513,830)),
+                              (144, (616,996)), (192, (821,1328)), (240, (1026,1660))]:
             with self.subTest(dpi=dpi):
                 self.assertEqual(popup_bounds((0,0,8000,5000),dpi)[2:],expected)
 
@@ -151,11 +151,10 @@ class PopupTests(unittest.TestCase):
         menu(None)
         popup.toggle.assert_called_once()
         visible = list(menu)
-        self.assertEqual([item.text for item in visible], ["Open soundbar controls","Hide controls","Exit"])
+        self.assertEqual([item.text for item in visible], ["Open soundbar controls","Exit"])
         visible[0](None)
         popup.show.assert_called_once()
-        visible[1](None)
-        popup.hide.assert_called_once()
+        popup.hide.assert_not_called()
 
 
 class NativeActivationTests(unittest.TestCase):
