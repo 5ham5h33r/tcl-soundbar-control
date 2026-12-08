@@ -1,3 +1,4 @@
+import { chooseAppearance } from './helpers/appearance.js';
 import { test, expect } from '@playwright/test';
 import { mockBluetooth } from './helpers/bluetooth.js';
 
@@ -25,20 +26,76 @@ test('Compact requests only window resizing and restores Auto without reconnecti
     });
   });
   await page.goto('/');
+  expect(modes).toEqual([]);
   await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
   await expect(page.locator('#volume-value')).toHaveText('24');
   await expect(page.getByRole('button', { name: 'Disconnect', exact: true })).toBeEnabled();
   const before = await page.evaluate(() => JSON.stringify(window.testWrites));
-  await page.getByRole('button', { name: 'Compact', exact: true }).click();
+  await page.locator('#density-toggle').click();
   await expect.poll(() => modes.at(-1)).toEqual({ mode: 'compact' });
-  await page.getByRole('button', { name: 'Compact', exact: true }).click();
+  await page.locator('#density-toggle').click();
   await expect.poll(() => modes.at(-1)).toEqual({ mode: 'auto' });
   expect(await page.evaluate(() => JSON.stringify(window.testWrites))).toBe(before);
   expect(await page.evaluate(() => window.testPickerCount)).toBe(1);
   reject = true;
-  await page.getByRole('button', { name: 'Compact', exact: true }).click();
+  await page.locator('#density-toggle').click();
   await expect(page.locator('#layout-feedback')).toContainText('The app window is not ready.');
   await expect(page.locator('body')).toHaveAttribute('data-density', 'compact');
+});
+
+for (const preference of ['compact', 'auto']) {
+  test(`opening with saved ${preference} does not resize an unregistered native window`, async ({ page }) => {
+    const requests = [];
+    await mockBluetooth(page);
+    await page.setViewportSize({ width: 398, height: 672 });
+    await page.addInitScript((value) => localStorage.setItem('soundbar-density', value), preference);
+    await page.route('**/app-info.json', (route) =>
+      route.fulfill({
+        json: {
+          browserApp: true,
+          windowControls: true,
+          windowToken: 'test-window-token',
+        },
+      }),
+    );
+    await page.route('**/window-layout', (route) => {
+      requests.push(route.request().postDataJSON());
+      return route.fulfill({ status: 409, json: { error: 'The app window is unavailable.' } });
+    });
+    await page.goto('/');
+    const sizeAction = page.locator('#density-toggle');
+    await expect(sizeAction).toBeVisible();
+    await expect(sizeAction).not.toHaveAttribute('aria-pressed');
+    await expect(page.locator('body')).toHaveAttribute('data-density', preference);
+    await expect(page.locator('#layout-feedback')).toBeHidden();
+    expect(requests).toEqual([]);
+    await sizeAction.click();
+    await expect.poll(() => requests).toEqual([{ mode: 'auto' }]);
+    await expect(page.locator('#layout-feedback')).toHaveText('The app window is unavailable.');
+    await expect(sizeAction).toBeFocused();
+    await page.setViewportSize({ width: 1100, height: 760 });
+    await expect(sizeAction).toHaveText('Compact');
+    await sizeAction.click();
+    await expect.poll(() => requests.at(-1)).toEqual({ mode: 'compact' });
+    await expect(sizeAction).toHaveText('Expand');
+    expect(await page.evaluate(() => window.testPickerCount || 0)).toBe(0);
+  });
+}
+
+test('compact connection label stays short with a complete accessible name', async ({ page }) => {
+  await mockBluetooth(page);
+  await page.setViewportSize({ width: 398, height: 672 });
+  await page.goto('/');
+  const connect = page.locator('#connect');
+  await expect(connect.locator('.connect-short')).toBeVisible();
+  await expect(connect.locator('.connect-short')).toHaveText('Connect');
+  await expect(connect).toHaveAttribute('title', 'Connect soundbar');
+  await expect(page.locator('#demo')).toBeHidden();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await page.getByRole('button', { name: 'Try demo', exact: true }).click();
+  await page.setViewportSize({ width: 398, height: 672 });
+  await expect(page.getByRole('button', { name: 'Connect real soundbar', exact: true })).toBeVisible();
+  await expect(connect.locator('.connect-short')).toHaveText('Connect');
 });
 
 test('pending commands preserve focus and brightness, then slide to the reported mode', async ({ page }) => {
@@ -101,7 +158,7 @@ test('switch hover stays inside the track and reduced motion disables sliding', 
   await expect(page.locator('#message')).toContainText('No soundbar commands are sent');
   const control = page.getByRole('switch', { name: 'Night mode', exact: true });
   for (const theme of ['light', 'dark']) {
-    await page.locator('#appearance').selectOption(theme);
+    await chooseAppearance(page, theme);
     await control.hover();
     await expect(control).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
     expect(await control.evaluate((el) => getComputedStyle(el, '::before').height)).toBe('22px');

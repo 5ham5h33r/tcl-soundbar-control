@@ -19,6 +19,11 @@
     document.querySelector('meta[name="theme-color"]').content = theme === 'dark' ? '#202020' : '#f3f3f3';
     const select = document.querySelector('#appearance');
     if (select) select.value = preference;
+    document.querySelectorAll('button[data-appearance]').forEach((button) => {
+      button.setAttribute('aria-pressed', String(button.dataset.appearance === preference));
+    });
+    const trigger = document.querySelector('#appearance-toggle');
+    if (trigger) trigger.title = 'Appearance: ' + preference[0].toUpperCase() + preference.slice(1);
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('appearance-changing')));
   }
   apply(preference);
@@ -30,7 +35,33 @@
   });
   document.addEventListener('DOMContentLoaded', () => {
     const select = document.querySelector('#appearance');
-    select.value = preference;
+    apply(preference);
+    const trigger = document.querySelector('#appearance-toggle');
+    const popover = document.querySelector('#appearance-popover');
+    function positionPopover() {
+      const rect = trigger.getBoundingClientRect();
+      popover.style.left = Math.max(12, Math.min(rect.right - 196, innerWidth - 208)) + 'px';
+      popover.style.bottom = Math.max(12, innerHeight - rect.top + 8) + 'px';
+    }
+    popover.addEventListener('beforetoggle', (event) => {
+      if (event.newState === 'open') positionPopover();
+    });
+    document.querySelectorAll('button[data-appearance]').forEach((button) => {
+      button.addEventListener('click', () => {
+        select.value = button.dataset.appearance;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+        popover.hidePopover();
+        trigger.focus();
+      });
+    });
+    popover.addEventListener('toggle', (event) => {
+      if (event.newState === 'open') popover.querySelector('button[aria-pressed=true]').focus();
+    });
+    window.addEventListener('resize', () => {
+      if (!popover.matches(':popover-open')) return;
+      if (trigger.checkVisibility()) positionPopover();
+      else popover.hidePopover();
+    });
     select.addEventListener('change', () => {
       apply(select.value);
       try {

@@ -1,3 +1,4 @@
+import { chooseAppearance } from './helpers/appearance.js';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 
@@ -22,7 +23,7 @@ test('System follows OS changes, while explicit choices persist and preserve con
 }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  const appearance = page.getByRole('combobox', { name: 'Appearance', exact: true });
+  const appearance = page.locator('#appearance');
   const root = page.locator('html');
   await expect(appearance).toHaveValue('system');
   await expect(root).toHaveAttribute('data-theme', 'light');
@@ -34,9 +35,9 @@ test('System follows OS changes, while explicit choices persist and preserve con
   await page.locator('#volume').fill('31');
   await page.locator('#volume').dispatchEvent('change');
   await page.getByRole('switch', { name: 'Night mode', exact: true }).click();
-  await page.getByRole('button', { name: 'Compact', exact: true }).click();
+  await page.locator('#density-toggle').click();
   await page.getByRole('button', { name: 'Remote', exact: true }).click();
-  await appearance.selectOption('light');
+  await chooseAppearance(page, 'light');
   await expect(root).toHaveAttribute('data-theme', 'light');
   await page.emulateMedia({ colorScheme: 'light' });
   await page.emulateMedia({ colorScheme: 'dark' });
@@ -49,11 +50,11 @@ test('System follows OS changes, while explicit choices persist and preserve con
   await expect(root).toHaveAttribute('data-theme', 'light');
   await expect(page.locator('#remote-view')).toBeVisible();
   await expect(page.locator('body')).toHaveAttribute('data-density', 'compact');
-  await appearance.selectOption('dark');
+  await chooseAppearance(page, 'dark');
   await page.reload();
   await expect(appearance).toHaveValue('dark');
   await expect(root).toHaveAttribute('data-theme', 'dark');
-  await appearance.selectOption('system');
+  await chooseAppearance(page, 'system');
   await page.emulateMedia({ colorScheme: 'light' });
   await expect(root).toHaveAttribute('data-theme', 'light');
   await page.reload();
@@ -68,14 +69,14 @@ test('appearance changes sync across windows and recover from cleared or invalid
   await page.goto('/');
   const other = await context.newPage();
   await other.goto('/');
-  await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption('dark');
+  await chooseAppearance(page, 'dark');
   await expect(other.getByRole('combobox', { name: 'Appearance', exact: true })).toHaveValue('dark');
   await expect(other.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.evaluate(() => localStorage.clear());
   await expect(other.getByRole('combobox', { name: 'Appearance', exact: true })).toHaveValue('system');
   await page.evaluate(() => localStorage.setItem('soundbar-appearance', 'invalid'));
   await page.reload();
-  await expect(page.getByRole('combobox', { name: 'Appearance', exact: true })).toHaveValue('system');
+  await expect(page.locator('#appearance')).toHaveValue('system');
 });
 
 test('appearance remains usable when local storage is unavailable', async ({ page }) => {
@@ -88,16 +89,16 @@ test('appearance remains usable when local storage is unavailable', async ({ pag
     };
   });
   await page.goto('/');
-  await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption('dark');
+  await chooseAppearance(page, 'dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption('light');
+  await chooseAppearance(page, 'light');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
 test('both appearances keep disconnected controls, help and details accessible', async ({ page }) => {
   await page.goto('/');
   for (const theme of ['light', 'dark']) {
-    await page.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption(theme);
+    await chooseAppearance(page, theme);
     await expect(page.getByRole('button', { name: 'Choose soundbar', exact: true })).toBeEnabled();
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     for (const [opener, closer] of [
@@ -109,4 +110,44 @@ test('both appearances keep disconnected controls, help and details accessible',
       await page.getByRole('button', { name: closer, exact: true }).click();
     }
   }
+});
+
+test('compact appearance stays small, supports keyboard and Escape, and preserves state', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.locator('#demo').click();
+  await page.setViewportSize({ width: 398, height: 672 });
+  const trigger = page.getByRole('button', { name: 'Appearance', exact: true });
+  await expect(page.locator('#appearance')).toBeHidden();
+  expect(await trigger.boundingBox()).toMatchObject({ width: 44, height: 44 });
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  const popover = page.locator('#appearance-popover');
+  await expect(popover).toBeVisible();
+  await expect(popover.getByRole('button', { name: 'System', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.keyboard.press('Escape');
+  await expect(popover).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await trigger.click();
+  await popover.getByRole('button', { name: 'Dark', exact: true }).focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(popover).toBeHidden();
+  await expect(trigger).toBeFocused();
+  await expect(trigger).toHaveAttribute('title', 'Appearance: Dark');
+  await expect(page.locator('#status-text')).toHaveText('Demo mode');
+  await trigger.click();
+  await popover.getByRole('button', { name: 'Dark', exact: true }).click();
+  await expect(popover).toBeHidden();
+  await trigger.click();
+  await page.locator('#volume-heading').click();
+  await expect(popover).toBeHidden();
+  await page.reload();
+  await expect(trigger).toHaveAttribute('title', 'Appearance: Dark');
+  expect(await page.evaluate(() => window.appearancePickerCalls)).toBe(0);
 });

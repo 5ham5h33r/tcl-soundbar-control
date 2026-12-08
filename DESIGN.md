@@ -67,7 +67,7 @@ On narrow containers and in Compact, Tone/Effects, including independent reset-t
 
 Compact intentionally matches the phone layout, including progressive disclosure. Short windows may scroll vertically; never shrink the controls or clip the page to avoid that. Auto retains the no-scroll target for the documented laptop/phone sizes. Use container size, not viewport width alone, to choose presentation.
 
-Feedback appears near the main controls and inside active control dialogs. Continue using the existing confirmed-state and pending-message logic; presentation changes must not alter command timing, retries, or selection confirmation.
+Feedback appears near the main controls and inside active control dialogs. Routine setting changes stay quiet: use the control busy state while pending, clear feedback on a matching device report, and retain failure and missing-response warnings. Slider thumbs and their numeric outputs keep the requested value while dragging or awaiting a matching report, explicitly marked busy; other readouts remain based on device reports. Restore reported values on failure, timeout or disconnect. Continue using the existing confirmed-state and pending-message logic; presentation changes must not alter command timing, retries, or selection confirmation.
 
 ## Connection and state boundaries
 
@@ -141,3 +141,41 @@ Reflow the existing header into two rows: identity/connection, then views/Compac
 Use 13px minimum source/mode labels, 18px minimum control icons, a 48px volume number, and 44px primary targets. Tighten padding and section gaps rather than scaling the page or shrinking the handset. Keep the original 457px physical remote presentation and larger companion controls. Tone/effects/profiles stay available through focused dialogs, using the same control nodes and handlers. Preserve pending feedback, focus, and confirmed state.
 
 Do not hide page overflow or give the main controls a nested scrolling region. Outside this supported height band, at high zoom, or for unusually long errors, allow normal scrolling so content stays reachable. The fitted layout is a presentation change: Bluetooth transport, command handlers, reconnection, and native tray behavior stay untouched.
+
+## Compact action follow-up
+
+Window sizing is a secondary action, separate from the Controls/Remote selection. Show Expand with outward arrows when the native window is small or the phone layout is selected; show Compact with inward arrows otherwise. Use a quiet outlined button, without a pressed state. Browser tabs change page width only. The native Expand action restores a useful prior wide placement or provides a wide default if none exists. Keep the measured Compact/tray dimensions unchanged.
+
+The launcher owns initial native window placement. Restoring a saved page preference on navigation must not issue a native resize request. Explicit window actions may briefly wait for the launcher's own window to register, and must report real failures. Storage synchronization updates page presentation without moving another window.
+
+In the short tray layout, the connection action uses the visible label Connect while preserving its complete accessible name and tooltip. State labels such as Disconnect and Connecting remain explicit. Input icons align along their top edge even when HDMI labels wrap. Keep the fitted layout's existing readable labels and target sizes.
+
+## Compact spacing review
+
+In the tray layout, group connection status, Connect and Choose on the first row, with 12px between actions. Put Controls/Remote and Expand on a separate row spanning the panel, so view and window actions have room. Keep the model heading available to assistive technology but visually omit it in narrow/Compact layouts; the native window title and device details retain identity. Connect stays the primary action and Choose remains a visible manual recovery action.
+
+Anchor the utilities to the bottom using normal layout space, never a fixed overlay. Keep all controls reachable when content grows or the window is short. Hide Try demo in narrow and Compact views. Keep Exit demo visible during simulation so the user cannot become stuck in demo. Wide view retains the demo entry.
+
+## Compact connection and appearance hierarchy
+
+The latest compact review supersedes the earlier always-visible Choose action: keep one connection action in the compact header. Move the original Choose soundbar button into Device & connection details in Compact or at widths up to 520px. Keep its existing handler and enabled state, including during pending connections. Expanded view keeps it next to connection feedback. Move the same node back on resize; keep an open dialog stable until dismissed. Recovery messages identify device settings in the compact presentation.
+
+In Compact or narrow windows, Appearance is a quiet 22px icon inside a 44px target. It opens a native light-dismiss popover with labeled System, Light and Dark choices, current-selection checkmarks, keyboard access, and Escape dismissal. Wide view retains its native selector. Both presentations share the existing preference and keep state synchronized. Neither preference changes nor opening a utility panel should connect, disconnect or write to the soundbar.
+
+Tray hide/show and the app-owned frame both preserve the browser page. X hides to the tray; Exit closes the page and ends its Bluetooth session. Test hide/show on the native tray with simulated Bluetooth separately from physical-device verification.
+
+## Persistent tray window and shorter toolbar
+
+This follow-up supersedes the earlier X-closes-page and exact G-Helper-height rules. The user expects X to hide the controls while keeping Bluetooth connected. An app-owned native frame hosts the existing Chrome/Edge page with the same local profile and origin. X and Alt+F4 hide that frame; explicit Exit disposes both frame and page. Keep the whole browser child so its Bluetooth chooser retains native ownership. Use matching DPI contexts and crop the retained browser frame so there is only one visible title bar. Preserve normal resizing, native focus, and permission recovery.
+
+Sample foreground state when the tray callback arrives. A covered, minimized, hidden, or absent window should be shown on the first click; only a currently active window toggles hidden. Raise it in normal z-order, without always-on-top behavior or global keyboard/mouse hooks.
+
+Compact docks at the bottom-right of the current monitor's work area; tray opening uses the primary monitor. Both use a tight 4-DIP docking margin. Expand restores the previous wide placement. Following the user's permission to remove empty bottom space, the footprint is now 821x1280 physical pixels at 192 DPI, with the original 821px width and a shorter 640-DIP outer height. Scale and clamp it for other displays. Fit both views around 397x604 CSS pixels without reducing readable control sizes. Allow scrolling for long errors, high zoom, and unusually small screens.
+
+Compact has one 48px toolbar row: Controls/Remote, Connect/Disconnect, and an icon-only Expand action with its full accessible name and tooltip. Connection status stays available to assistive technology and device settings; do not spend another row repeating Not connected. Keep bottom utilities anchored without stretching the main controls. Choose soundbar and appearance options remain in their existing secondary surfaces.
+
+## Small-window review: action order, optical balance, and dismissal
+
+The compact toolbar order is Controls/Remote, Expand, then Connect/Disconnect at the right edge. This matches keyboard focus order and keeps the primary connection action at the end. Keep 44px hit areas. The Bluetooth icon's painted shape is narrower than its 20px SVG box: balance the painted icon/label group with 5px leading and 11px trailing padding, and lift the Segoe label by 0.5px. This corrects the observed 2.7px rightward ink offset while retaining a centered layout box. The Remote Power readout says Unknown under its Power label, avoiding the redundant two-line Power unknown caption.
+
+Tray toggle checks sampled window exposure rather than keyboard focus alone. The taskbar can take focus while the panel remains visible; a second click should still hide it. A covered or minimized panel is shown, an exposed panel hides, and X/minimize hide to tray without disposing the browser page. Sample upper client points and the center, away from invisible borders and the tray tooltip; use the existing owned-root checks for browser children and dialogs. Do not introduce global input hooks or force always-on-top behavior.

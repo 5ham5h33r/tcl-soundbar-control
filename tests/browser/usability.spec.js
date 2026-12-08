@@ -1,3 +1,5 @@
+import { showChooser } from './helpers/appearance.js';
+import { chooseAppearance } from './helpers/appearance.js';
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { openProfiles, closeProfiles, openSoundSettings } from './helpers/panels.js';
@@ -20,7 +22,7 @@ test('readout icons follow confirmed state and opening panels never writes to Bl
   await openProfiles(page);
   await expect(page.getByRole('button', { name: 'Sonic 2 Not configured' })).toBeDisabled();
   await closeProfiles(page);
-  await page.getByRole('button', { name: 'Compact', exact: true }).click();
+  await page.locator('#density-toggle').click();
   await expect(page.locator('.app-shell')).toHaveCSS('max-width', '430px');
   await openSoundSettings(page);
   await page.getByRole('button', { name: 'About sound options', exact: true }).click();
@@ -74,11 +76,11 @@ test('primary controls keep visible icons, readable labels and 44px targets in A
 test('sound, profile and input panels pass accessibility in both appearances and restore focus', async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.locator('#demo').click();
+  await page.setViewportSize({ width: 390, height: 844 });
   for (const theme of ['light', 'dark']) {
-    await page.locator('#appearance').selectOption(theme);
+    await chooseAppearance(page, theme);
     await openSoundSettings(page);
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
     await openProfiles(page);
@@ -119,8 +121,10 @@ test('small phone, landscape and reduced-motion layouts keep recovery and readab
   ]) {
     await page.setViewportSize(size);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await showChooser(page);
     await page.getByRole('button', { name: 'Choose soundbar', exact: true }).scrollIntoViewIfNeeded();
     await expect(page.getByRole('button', { name: 'Choose soundbar', exact: true })).toBeEnabled();
+    if (await page.locator('#details-dialog').evaluate((el) => el.open)) await page.keyboard.press('Escape');
     await openSoundSettings(page);
     await expect(page.getByRole('switch', { name: 'Night mode', exact: true })).toBeEnabled();
     await page.keyboard.press('Escape');
@@ -141,7 +145,11 @@ test('profile panel exposes pending confirmation locally without pretending a wr
   await page.getByRole('button', { name: 'Connect soundbar', exact: true }).click();
   await openProfiles(page);
   await page.getByRole('button', { name: 'Default Uncalibrated', exact: true }).click();
-  await expect(page.locator('#profiles-dialog .dialog-feedback')).toContainText('Waiting for');
+  await expect(page.locator('#profiles-dialog .dialog-feedback')).toBeEmpty();
+  await expect(page.getByRole('button', { name: 'Default Uncalibrated', exact: true })).toHaveAttribute(
+    'aria-busy',
+    'true',
+  );
   await expect(page.getByRole('button', { name: 'Default Uncalibrated', exact: true })).toHaveAttribute(
     'aria-pressed',
     'false',

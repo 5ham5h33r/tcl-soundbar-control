@@ -33,6 +33,8 @@ test('sends exact source packet, reads reports, and exposes tone, EQ, effects, p
   await page.getByRole('button', { name: 'Bluetooth Wireless audio' }).click();
   await expect(page.locator('#source-summary')).toHaveText('Bluetooth selected');
   await expect(page.locator('#listening-source')).toHaveText('Bluetooth');
+  await expect(page.locator('#message')).toBeEmpty();
+  await expect(page.locator('#control-feedback')).toBeEmpty();
   expect(
     await page.evaluate(() =>
       window.testWrites.some((x) => x.join(',') === '82,67,1,1,0,26,0,6,0,15,0,5,0,0'),
@@ -61,7 +63,8 @@ test('sends exact source packet, reads reports, and exposes tone, EQ, effects, p
   await page.getByRole('button', { name: 'Toggle soundbar power' }).click();
   await expect(page.locator('.display-muted-state')).toBeVisible();
   await expect(page.locator('#power-text')).toHaveText('Standby');
-  await expect(page.locator('#message')).toContainText('confirmed by the soundbar');
+  await expect(page.locator('#message')).toBeEmpty();
+  await expect(page.locator('#remote-feedback')).toBeEmpty();
   await page.evaluate(() => window.disconnectTestDevice());
   await expect(page.locator('#status-text')).toHaveText('Not connected');
   await expect(page.locator('#bass')).toBeDisabled();
@@ -80,7 +83,11 @@ test('never shows unreported values as confirmed, and surfaces failed writes', a
     'aria-pressed',
     'false',
   );
-  await expect(page.locator('#message')).toContainText('Waiting for');
+  await expect(page.locator('#message')).toBeEmpty();
+  await expect(page.getByRole('button', { name: 'Optical Digital audio' })).toHaveAttribute(
+    'aria-busy',
+    'true',
+  );
   await page.evaluate(() => window.disconnectTestDevice());
   await expect(page.locator('#status-text')).toHaveText('Not connected');
 });
@@ -92,9 +99,9 @@ test('initial GATT failure cleans up the connection', async ({ page }) => {
   await expect(page.locator('#status-text')).toHaveText('Not connected');
 });
 test('works at phone size with no overflow and exports useful diagnostics', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Try demo' }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Device & connection details', exact: true }).click();
   const download = page.waitForEvent('download');
