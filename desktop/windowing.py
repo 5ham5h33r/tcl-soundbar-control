@@ -25,10 +25,10 @@ def compact_bounds(work, current, dpi=96):
     scale = dpi / 96
     margin = min(round(4 * scale), max(0, (right - left - 1) // 2),
                  max(0, (bottom - top - 1) // 2))
-    # Retain the G-Helper reference width. The shorter 640-DIP height removes
-    # spare space after the one-row toolbar while keeping readable controls.
+    # Retain the G-Helper reference width. The 664-DIP height adds only 24 DIPs for Now Playing
+    # while keeping the existing width and readable controls.
     width = min(round(821 * dpi / 192), right - left - 2 * margin)
-    height = min(round(1280 * dpi / 192), bottom - top - 2 * margin)
+    height = min(round(1328 * dpi / 192), bottom - top - 2 * margin)
     return right - width - margin, bottom - height - margin, width, height
 
 

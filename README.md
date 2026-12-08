@@ -1,6 +1,6 @@
 # TCL Soundbar Control
 
-A local remote for the **TCL S55H**. The Windows app opens controls in your browser and connects over Bluetooth LE through a familiar device picker. Automatic reconnection is optional. No TCL account or internet connection is needed to use it.
+A local remote for the **TCL S55H**. The Windows app opens a small tray window using Chrome or Edge and connects over Bluetooth LE through a familiar device picker. Automatic reconnection is optional. No TCL account or internet connection is needed to use it.
 
 Source selection, volume, mute, power, playback, six sound modes, bass, treble, sound effects, and saved AI Sonic profile selection are implemented from static analysis of TCL Home 7.1.4. No TCL account is required for these controls.
 
@@ -8,15 +8,15 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 
 ## Screenshots
 
-The app in **Try demo**, using simulated settings. Select an image to view it at full size.
+v1.0.0, using simulated soundbar state and sample Windows media data. The cover artwork is an original sample, and no private listening history is shown. Select an image to view it at full size.
 
-| Controls - Dark                                                                                                                        | Controls - Light                                                                                                                                         |
-| -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [![Controls in Dark appearance, showing Bluetooth input and Music mode](docs/images/controls-dark.png)](docs/images/controls-dark.png) | [![Controls in Light appearance, showing volume, inputs, sound modes, tone and effects](docs/images/controls-light.png)](docs/images/controls-light.png) |
+| Controls - Dark                                                                                                                                       | Controls - Light                                                                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [![Controls in Dark appearance, showing Bluetooth, Music mode and Windows Now Playing](docs/images/controls-dark.png)](docs/images/controls-dark.png) | [![Controls in Light appearance, showing volume, inputs, sound modes, tone and effects](docs/images/controls-light.png)](docs/images/controls-light.png) |
 
-| Remote view                                                                                                                                      | Compact view                                                                                                                                           |
-| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| [<img src="docs/images/remote.png" alt="Remote view with the physical handset layout and current settings" width="280">](docs/images/remote.png) | [<img src="docs/images/compact.png" alt="Compact controls in a narrow single-column layout with Sound settings" width="280">](docs/images/compact.png) |
+| Remote view                                                                                                                                      | Compact view                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [<img src="docs/images/remote.png" alt="Remote view with the physical handset layout and current settings" width="280">](docs/images/remote.png) | [<img src="docs/images/compact.png" alt="Compact v1 controls with Windows Now Playing and Sound settings" width="280">](docs/images/compact.png) |
 
 ## Views
 
@@ -43,9 +43,9 @@ Choose the S55H control device once in the Bluetooth picker. The app remembers t
 
 A disconnected soundbar is retried with backoff only after you opt in to automatic reconnection. Old values clear and controls lock when the connection drops; reconnecting reads current values without replaying settings. Clicking **Disconnect** pauses reconnection until you click **Reconnect** or open the app again.
 
-The launcher puts a wave icon in the Windows notification area beside the clock (it may initially be under the **^** hidden-icons arrow). **Left-click once** to show or hide a small controls panel at the bottom-right of your primary screen, above the taskbar. The panel and Compact retain the G-Helper reference width with a shorter height: 821x1280 physical pixels at 200% scaling, adjusted for Windows scaling on the destination display and clamped to available screen space. Hiding keeps the same browser page and soundbar connection alive; clicking again restores it without reconnecting. Light, Dark, Controls, and Remote work in the panel.
+The launcher puts a wave icon in the Windows notification area beside the clock (it may initially be under the **^** hidden-icons arrow). **Left-click once** to show or hide a small controls panel at the bottom-right of your primary screen, above the taskbar. The panel and Compact retain the G-Helper reference width with a shorter height: 821x1328 physical pixels at 200% scaling, adjusted for Windows scaling on the destination display and clamped to available screen space. Hiding keeps the same browser page and soundbar connection alive; clicking again restores it without reconnecting. Light, Dark, Controls, and Remote work in the panel.
 
-Right-click the icon for **Open soundbar controls**, **Hide controls**, **Always on top**, **Run at Windows startup**, or **Exit**. **Always on top** keeps the controls above ordinary windows while visible. It is off by default, applies immediately without reconnecting, and is remembered across launches. X and tray hiding still hide the controls; Compact and Expand retain your choice. Startup is off by default. Check it to launch quietly in the tray when you sign in; uncheck it to remove the startup entry. It applies only to your Windows account and needs no administrator access. Keep the EXE in a permanent folder; if you move it, enable startup again from the new location. Starting in the tray does not open a Bluetooth connection until you open the controls. Exit closes the controls and stops the launcher. The window remains resizable and can be maximized when you want more space. Its **X** hides to the tray and keeps the existing Bluetooth session alive. A tray click brings a covered or minimized window forward on the first click; clicking while the panel is exposed hides it. Running the executable again reveals the existing controls at the bottom-right. Windows decides which tray icons are pinned beside the clock; drag the wave icon out of **^** to keep it visible.
+Right-click the icon for **Open soundbar controls**, **Always on top**, **Run at Windows startup**, or **Exit**. **Always on top** keeps the controls above ordinary windows while visible. It is off by default, applies immediately without reconnecting, and is remembered across launches. X and tray hiding still hide the controls; Compact and Expand retain your choice. Startup is off by default. Check it to launch quietly in the tray when you sign in; uncheck it to remove the startup entry. It applies only to your Windows account and needs no administrator access. Keep the EXE in a permanent folder; if you move it, enable startup again from the new location. Starting in the tray does not open a Bluetooth connection until you open the controls. Exit closes the controls and stops the launcher. The window remains resizable and can be maximized when you want more space. Its **X** hides to the tray and keeps the existing Bluetooth session alive. A tray click brings a covered or minimized window forward on the first click; clicking while the panel is exposed hides it. Running the executable again reveals the existing controls at the bottom-right. Windows decides which tray icons are pinned beside the clock; drag the wave icon out of **^** to keep it visible.
 
 Windows 10/11 x64, Bluetooth LE, and Chrome or Edge are required. The executable is unsigned, so Windows may show an unfamiliar-publisher prompt. Releases include a SHA-256 checksum and dependency license notices. The repository is private; access is required to download its releases.
 
@@ -54,6 +54,18 @@ If discovery fails, check that the soundbar is on and nearby. Disconnect other c
 Bluetooth control is separate from audio pairing. Leave the bar on HDMI eARC, Optical, AUX, or any other input while controlling it. Starting audio pairing from device details may interrupt audio; the app asks first.
 
 Use **Try demo** to explore simulated controls without hardware. **Demo mode** is clearly marked and never sends soundbar commands. The demo entry is hidden while a real soundbar is connected.
+
+To update, choose **Exit** from the tray menu before replacing the EXE in its existing folder, then open it again. Your shortcut and saved preferences stay in place.
+
+## Now Playing on this PC
+
+The Windows app shows the current Windows media session below volume in **Controls**, with title, artist, artwork and previous/play/pause/next buttons. These buttons control the named PC player, including when the soundbar is on AUX. The physical Remote view retains its soundbar commands.
+
+Only players that publish a Windows media session appear. The panel hides when no track information is available, and it never invents track data. It describes playback on this PC, not audio from a phone, TV or another soundbar input. Unsupported playback buttons are disabled. Browser-only mode and Demo mode do not access Windows media.
+
+Turn **Show Now Playing** off in device settings to hide it. The choice is remembered locally. Artwork is reduced to a small thumbnail in memory; media information is not written to logs, uploaded or fetched from a separate music service. Local media endpoints require the app's token, and playback requests also require the exact app origin. Commands target the observed session and are never retried automatically after a player change.
+
+The compact width is unchanged. Its height increases by only 24 logical pixels (3.75%) to keep the existing readable controls and click targets. Both themes, Controls and Remote fit the supported tray size without scrolling. Short windows, high zoom and long errors retain normal scrolling.
 
 ## Browser-only development mode
 
@@ -114,7 +126,7 @@ Use feature branches, a pull request, passing CI, and a squash merge into main. 
 
 ## Privacy and independence
 
-The launcher serves app files only on 127.0.0.1. Its limited window-layout endpoint accepts only Compact/Auto, requires a same-origin request and per-launch token, and targets only its own browser app window. It does not expose a Bluetooth control API over HTTP. All soundbar commands use the existing browser GATT transport.
+The launcher serves app files only on 127.0.0.1. Its window-layout endpoint accepts only Compact/Auto and targets its own browser app window. Native media endpoints read the current Windows player and accept only previous/next/play/pause for an observed session. Private media reads require a per-launch token; commands and window resizing also require a same-origin request. It does not expose a Bluetooth control API over HTTP. All soundbar commands use the existing browser GATT transport.
 
 The launcher enables the browser's Bluetooth permission backend in a dedicated profile under `%LOCALAPPDATA%\TCLSoundbarControl\Chrome` (or `Edge`). This provides permitted-device lookup and advertisement watching without changing your normal browser profile or requiring browser-flag setup. The browser stores the Bluetooth grant; the app stores an opaque permitted-device ID, name, reconnect preference, view, density, and appearance locally. **Forget soundbar** clears the saved choice and revokes the browser grant when supported.
 

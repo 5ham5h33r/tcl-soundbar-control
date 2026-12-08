@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 
-VERSION = "0.9.0"
+VERSION = "1.0.0"
 APP_ID = "tcl-s55h-control"
 PUBLIC = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "public"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -24,8 +24,9 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port, window_layout=None):
+    def __init__(self, port, window_layout=None, media=None):
         self.window_layout = window_layout
+        self.media = media
         self.window_token = secrets.token_urlsafe(32)
         super().__init__(("127.0.0.1", port), Handler)
 
@@ -59,7 +60,20 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/app-info.json":
             self.send(200, dict(appId=APP_ID, browserApp=True, version=VERSION,
                                 windowControls=bool(self.server.window_layout),
-                                windowToken=self.server.window_token if self.server.window_layout else None))
+                                windowToken=self.server.window_token if self.server.window_layout else None,
+                                mediaControls=bool(self.server.media and self.server.media.available),
+                                mediaToken=self.server.window_token if self.server.media else None))
+            return
+        if path == "/media-session":
+            if not self.local_request():
+                return
+            if not self.server.media or not self.server.media.available:
+                self.send(501, dict(error="Windows media controls are unavailable."))
+                return
+            try:
+                self.send(200, self.server.media.snapshot())
+            except (RuntimeError, OSError):
+                self.send(503, dict(error="Windows media is unavailable. Try again later."))
             return
         file = (PUBLIC / ("index.html" if path == "/" else path.lstrip("/"))).resolve()
         if not file.is_relative_to(PUBLIC.resolve()) or "\\" in path:
@@ -72,7 +86,43 @@ class Handler(BaseHTTPRequestHandler):
 
     do_HEAD = do_GET
 
+    def local_request(self, require_origin=False):
+        host = self.headers.get("Host")
+        origin = self.headers.get("Origin")
+        expected = "http://" + (host or "")
+        valid = (host in ("127.0.0.1:" + str(self.server.server_port),
+                          "localhost:" + str(self.server.server_port))
+                 and (origin == expected if require_origin else origin in (None, expected))
+                 and secrets.compare_digest(self.headers.get("X-App-Token", "").encode(),
+                                            self.server.window_token.encode()))
+        if not valid:
+            self.send(403, dict(error="Local app request required."))
+        return valid
+
     def do_POST(self):
+        if self.path == "/media-command":
+            if not self.local_request(require_origin=True):
+                return
+            if not self.server.media or not self.server.media.available:
+                self.send(501, dict(error="Windows media controls are unavailable."))
+                return
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 256 or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
+                    raise ValueError()
+                body = json.loads(self.rfile.read(length))
+                if (not isinstance(body, dict) or set(body) != {"sessionId", "action"}
+                        or not isinstance(body["sessionId"], str) or not 0 < len(body["sessionId"]) <= 64
+                        or body["action"] not in ("play", "pause", "next", "previous")):
+                    raise ValueError()
+            except (ValueError, TypeError):
+                self.send(400, dict(error="Choose a current media session and playback action."))
+                return
+            try:
+                self.send(200, self.server.media.command(body["sessionId"], body["action"]))
+            except (RuntimeError, OSError) as error:
+                self.send(409, dict(error=str(error)))
+            return
         if self.path != "/window-layout":
             self.send(405, dict(error="This launcher has no soundbar control API."))
             return
@@ -340,7 +390,8 @@ def main():
                 from desktop.windowing import WindowLayout
                 def find_app_window():
                     return _find_app_window(args.data_dir)
-                server = Server(port, WindowLayout(args.data_dir, find_app_window))
+                from desktop.media import MediaBridge
+                server = Server(port, WindowLayout(args.data_dir, find_app_window), MediaBridge())
                 break
             except OSError:
                 continue
@@ -355,6 +406,8 @@ def main():
             else:
                 popup = make_tray_popup(server.server_port, args.data_dir)
         if args.self_test:
+            from desktop.media import check_bindings
+            check_bindings()
             import pystray
             assert icon_image().size == (64, 64)
             assert existing_port(args.data_dir) == server.server_port
@@ -391,6 +444,8 @@ def main():
         if popup:
             popup.stop()
         if server:
+            if server.media:
+                server.media.close()
             server.shutdown()
             server.server_close()
         if mutex:

@@ -80,10 +80,10 @@ class GeometryTests(unittest.TestCase):
 
     def test_compact_docks_to_bottom_right_instead_of_centering_on_expanded_window(self):
         for work, dpi, expected_size in (
-            ((0, 0, 2880, 1736), 192, (821, 1280)),
-            ((0, 48, 1920, 1080), 96, (410, 640)),
-            ((48, 0, 1920, 1080), 120, (513, 800)),
-            ((-2560, -1440, 0, -48), 144, (616, 960)),
+            ((0, 0, 2880, 1736), 192, (821, 1328)),
+            ((0, 48, 1920, 1080), 96, (410, 664)),
+            ((48, 0, 1920, 1080), 120, (513, 830)),
+            ((-2560, -1440, 0, -48), 144, (616, 996)),
             ((0, 0, 320, 480), 192, (304, 464)),
         ):
             with self.subTest(work=work, dpi=dpi):

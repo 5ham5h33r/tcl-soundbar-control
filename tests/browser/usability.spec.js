@@ -49,12 +49,14 @@ test('primary controls keep visible icons, readable labels and 44px targets in A
       '.view-tools button',
     ]) {
       const details = await page.locator(selector).evaluateAll((els) =>
-        els.map((el) => ({
-          height: el.getBoundingClientRect().height,
-          font: parseFloat(getComputedStyle(el).fontSize),
-          width: el.getBoundingClientRect().width,
-          icon: [...el.querySelectorAll('svg')].some((s) => s.getBoundingClientRect().width >= 18),
-        })),
+        els
+          .filter((el) => el.checkVisibility())
+          .map((el) => ({
+            height: el.getBoundingClientRect().height,
+            font: parseFloat(getComputedStyle(el).fontSize),
+            width: el.getBoundingClientRect().width,
+            icon: [...el.querySelectorAll('svg')].some((s) => s.getBoundingClientRect().width >= 18),
+          })),
       );
       for (const detail of details) {
         expect(detail.height).toBeGreaterThanOrEqual(44);

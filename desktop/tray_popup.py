@@ -209,7 +209,6 @@ def tray_menu(pystray, popup, exit_app, startup=None, always_on_top=None):
     items = [
         pystray.MenuItem("Show / hide controls", lambda: popup.toggle(), default=True, visible=False),
         pystray.MenuItem("Open soundbar controls", lambda: popup.show()),
-        pystray.MenuItem("Hide controls", lambda: popup.hide()),
     ]
     options = []
     if always_on_top is not None:
