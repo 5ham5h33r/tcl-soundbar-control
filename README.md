@@ -6,6 +6,10 @@ Source selection, volume, mute, power, playback, six sound modes, bass, treble, 
 
 **Hardware status:** the established protocol was verified on the owner's S55H through the earlier browser transport: all five sources, volume steps, mute, all six presets, bass, treble, all four effects, and saved Sonic profile selection. Native Windows state/version reads and reconnect/lifetime checks are verified separately in [hardware verification](docs/HARDWARE-TEST.md). Power/standby and media playback commands are implemented but not physically exercised. This is not a complete replacement for TCL Home: new room calibration and firmware updates still need the official app.
 
+## Native WPF preview
+
+A separate [native WPF preview](docs/NATIVE-PREVIEW.md) keeps the existing interface and shared Bluetooth engine while removing the browser from the UI. It builds to `dist/wpf-preview/TCL-Soundbar-WPF-Preview.exe` and has separate settings. The installed launcher and the screenshots below still describe the established app. The preview guide includes its own current screenshots and verification limits.
+
 ## Screenshots
 
 The current UI, using simulated soundbar state and sample Windows media data. The cover artwork is an original sample, and no private listening history is shown. Select an image to view it at full size.

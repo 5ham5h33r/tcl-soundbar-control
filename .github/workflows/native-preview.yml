@@ -1,0 +1,57 @@
+name: Native WPF preview
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['wpf-v*']
+permissions:
+  contents: read
+jobs:
+  native-preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Check preview release version
+        if: startsWith(github.ref, 'refs/tags/wpf-v')
+        shell: pwsh
+        run: |
+          [xml]$project = Get-Content native/Soundbar.Desktop/Soundbar.Desktop.csproj
+          $version = $project.Project.PropertyGroup.Version
+          if ($env:GITHUB_REF_NAME -ne "wpf-v$version") { throw 'Tag and native preview version must match.' }
+      - name: Build and verify native preview without hardware
+        shell: pwsh
+        run: ./desktop/build-wpf-preview.ps1
+      - name: Hash tested executable
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash -Algorithm SHA256 dist/wpf-preview/TCL-Soundbar-WPF-Preview.exe).Hash.ToLowerInvariant()
+          "$hash  TCL-Soundbar-WPF-Preview.exe" | Set-Content -Encoding ascii dist/wpf-preview/SHA256SUMS.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: native-wpf-preview
+          path: |
+            dist/wpf-preview/TCL-Soundbar-WPF-Preview.exe
+            dist/wpf-preview/THIRD-PARTY-NOTICES.txt
+            dist/wpf-preview/SHA256SUMS.txt
+            dist/wpf-preview/verification.json
+          retention-days: 30
+  release-preview:
+    if: startsWith(github.ref, 'refs/tags/wpf-v')
+    needs: native-preview
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download tested native preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --name native-wpf-preview --dir release
+      - name: Publish separate preview download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --title "Soundbar Control WPF v1.1.0 Preview 1" --notes-file docs/NATIVE-RELEASE-NOTES.md --prerelease --latest=false --verify-tag
