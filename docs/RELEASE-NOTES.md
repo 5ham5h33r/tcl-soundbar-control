@@ -1,6 +1,6 @@
 # Windows native Bluetooth preview
 
-Choose Exit from the tray before replacing the EXE. Keep it in the same folder so your shortcut and startup entry continue to work. Nothing in this local preview has been pushed or published.
+Choose Exit from the tray before replacing the EXE. Keep it in the same folder so your shortcut and startup entry continue to work. This update contains the native Bluetooth backend and the existing tray interface.
 
 - Windows Bluetooth is now handled by a bundled C# Windows SDK component. It owns a retained GATT session and waits for live reports before enabling controls. The browser renders the existing UI.
 - Connect uses the saved device directly. Select soundbar is available from the narrow arrow beside it and opens an in-app selector. An existing explicit Windows app device choice migrates locally.
