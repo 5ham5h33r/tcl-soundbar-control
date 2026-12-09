@@ -161,6 +161,7 @@ internal static class NativeChecks
         }
         var dts = Descendants(window).OfType<ReportSwitch>().First();
         Check(UIElementAutomationPeer.CreatePeerForElement(dts)?.GetPattern(PatternInterface.Toggle) is IToggleProvider, "Native toggle accessibility");
+        Check(SwitchReceivesPointer(window, dts), "Remote effect switch receives clicks across its full target");
         var previous = model.Value("dts");
         dts.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         await Idle(window);
@@ -182,6 +183,8 @@ internal static class NativeChecks
             Click(dialog, "Reset treble to 0");
             Check(model.Value("bass") == 0 && model.Value("treble") == 0, "Independent tone reset buttons");
             Check(Descendants(dialog).OfType<ReportSwitch>().Count() == 4, "All four effects available");
+            foreach (var toggle in Descendants(dialog).OfType<ReportSwitch>())
+                Check(SwitchReceivesPointer(dialog, toggle), "Effect switch receives pointer input: " + AutomationProperties.GetName(toggle));
         });
         await Modal(window, "Connection help", dialog => Check(dialog.Owner == window, "Native modal ownership"));
         await Modal(window, "Device & connection details", dialog => Check(Descendants(dialog).OfType<CheckBox>().Count() == 2, "Reconnect and media settings; window options remain in tray"));
@@ -283,6 +286,14 @@ internal static class NativeChecks
             passed,
             geometry
         };
+    }
+    static bool SwitchReceivesPointer(Window root, ReportSwitch toggle)
+    {
+        return new[] { new Point(22, 22), new Point(2, 2), new Point(41, 41) }.All(point =>
+        {
+            var hit = root.InputHitTest(toggle.TranslatePoint(point, root)) as DependencyObject;
+            return hit == toggle || hit is Visual && toggle.IsAncestorOf(hit);
+        });
     }
     static async Task Modal(Window owner, string button, Action<Window> inspect)
     {

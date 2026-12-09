@@ -79,3 +79,9 @@ The stable UI links the same `NativeController.cs` and `Protocol.cs` as the work
 The installed v1.1.1 patch connected with live reports and unchanged volume. Opening Select soundbar and completing a scan preserved that connection; the selector showed Connected rather than reporting its saved entry as missing. The old instruction to open Select soundbar was absent. The verified connection saved its Windows device record, and a clean exit/relaunch successfully reopened that remembered record. No sound-setting, source, audio-pairing, or power changes were sent during these checks.
 
 The original cold-cache failure, discovery-only recovery, and the limits of the advertisement comparison are recorded in CONNECTION-INVESTIGATION.md. Forced cache misses and cancellation are additionally covered through injected discovery/lookup tests without resetting the owner's working Bluetooth stack.
+
+## Effect switch pointer-input fix (v1.1.2)
+
+The previous switch template failed native pointer hit testing even though programmatically invoking its click handler worked. The replacement provides a transparent 44 x 44 hit target around the unchanged switch face. New checks cover the Remote DTS switch and all four Sound settings targets, including their centers and outer corners.
+
+The installed patch was tested with real OS mouse input on the owner's connected S55H. Night mode, Surround Enhance, Dialogue Enhance, and DTS Virtual:X each changed to the opposite state and back, with each change confirmed through the reported toggle state. All four original states were restored; volume and connection were unchanged. No Bluetooth, discovery, or protocol changes were required.
