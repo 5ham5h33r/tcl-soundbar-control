@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Version>1.1.0-preview.1</Version>
+    <Product>TCL Soundbar Control - WPF Preview</Product>
+    <Description>A native Windows preview of TCL S55H Soundbar Control.</Description>
+    <AssemblyName>TCL-Soundbar-WPF-Preview</AssemblyName>
+    <ApplicationIcon>Resources/soundbar.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../Soundbar.Native/NativeController.cs" Link="Bluetooth/NativeController.cs" />
+    <Compile Include="../Soundbar.Native/Protocol.cs" Link="Bluetooth/Protocol.cs" />
+    <EmbeddedResource Include="Resources/icons.xml" />
+    <EmbeddedResource Include="Resources/soundbar.ico" />
+    <EmbeddedResource Include="../tests/protocol-fixtures.json" Link="Resources/protocol-fixtures.json" />
+    <EmbeddedResource Include="../../public/ICONS-LICENSE.txt" Link="Resources/THIRD-PARTY-NOTICES.txt" />
+    <None Include="../../public/ICONS-LICENSE.txt" Link="THIRD-PARTY-NOTICES.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>
