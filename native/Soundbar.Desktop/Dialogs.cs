@@ -20,6 +20,9 @@ internal sealed partial class MainWindow
             case "help":
                 Help();
                 break;
+            case "soundbars":
+                SelectSoundbar();
+                break;
             case "inputs":
                 Dialog("Choose input", SourceChoices(true));
                 break;
@@ -57,11 +60,12 @@ internal sealed partial class MainWindow
         stack.Children.Add(header);
         stack.Children.Add(content);
         bool reserveFeedback = title is "Sound settings" or "AI Sonic profiles" or "Choose input";
-        var localError = UI.Text(model.Error, 13, "Error");
+        bool showGlobalError = title != "Select soundbar";
+        var localError = UI.Text(showGlobalError ? model.Error : "", 13, "Error");
         localError.MinHeight = reserveFeedback ? 20 : 0;
-        localError.Margin = new Thickness(0, 12, 0, 0);
+        localError.Margin = showGlobalError ? new Thickness(0, 12, 0, 0) : new Thickness(0);
         stack.Children.Add(localError);
-        refreshers.Add(() => { localError.Text = model.Error; localError.Visibility = string.IsNullOrEmpty(model.Error) && !reserveFeedback ? Visibility.Collapsed : Visibility.Visible; });
+        refreshers.Add(() => { localError.Text = showGlobalError ? model.Error : ""; localError.Visibility = !showGlobalError || string.IsNullOrEmpty(model.Error) && !reserveFeedback ? Visibility.Collapsed : Visibility.Visible; });
         var scroll = new ScrollViewer { Content = stack, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, MaxHeight = Math.Max(100, clientHeight - 82) };
         var surface = UI.Surface(scroll, 14, "Surface", new Thickness(24));
         surface.BorderThickness = new Thickness(1);
@@ -151,49 +155,6 @@ internal sealed partial class MainWindow
         stack.Children.Add(grid);
         stack.Children.Add(UI.Text("Set up empty profiles in TCL Home.", 13, "Muted"));
         Dialog("AI Sonic profiles", stack);
-    }
-    internal async void SelectSoundbar()
-    {
-        var stack = UI.Stack();
-        var status = UI.Text("Looking for nearby S55H control devices...", 13, "Muted");
-        status.Margin = new Thickness(0, 5, 0, 12);
-        stack.Children.Add(status);
-        var choices = UI.Stack();
-        stack.Children.Add(choices);
-        Button? scan = null;
-        async Task Search()
-        {
-            if (scan == null)
-                return;
-            scan.IsEnabled = false;
-            choices.Children.Clear();
-            status.Text = "Looking for nearby S55H control devices...";
-            try
-            {
-                var devices = await model.Scan();
-                if (activeDialog == null)
-                    return;
-                status.Text = devices.Length == 0 ? "No S55H found. Keep it powered on and close TCL Home's control connection. Audio pairing is separate from these controls." : "Choose the soundbar you want to control.";
-                foreach (var device in devices)
-                {
-                    var id = device.GetProperty("id").GetString()!;
-                    var label = device.GetProperty("name").GetString()!;
-                    var nearby = device.GetProperty("nearby").GetBoolean();
-                    var button = UI.Button(label, "bluetooth", async () => { activeDialog?.Close(); await model.Connect(id); });
-                    button.HorizontalContentAlignment = HorizontalAlignment.Left;
-                    button.Content = UI.Row(new Glyph("bluetooth"), UI.Stack(UI.Text("  " + label, 13), UI.Text(nearby ? "  Nearby" : "  Saved device / not seen in this scan", 12, "Muted")));
-                    button.MinHeight = 58;
-                    choices.Children.Add(button);
-                }
-            }
-            catch (Exception e) { status.Text = e.Message; }
-            finally { scan.IsEnabled = true; }
-        }
-        scan = UI.Button("Scan again", "scan", async () => await Search());
-        stack.Children.Add(scan);
-        stack.Loaded += async (_, _) => await Search();
-        Dialog("Select soundbar", stack, 440);
-        await Task.CompletedTask;
     }
     void Help()
     {

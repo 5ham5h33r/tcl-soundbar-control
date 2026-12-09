@@ -7,7 +7,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Version>1.1.0</Version>
+    <Version>1.1.1</Version>
     <Product>TCL Soundbar Control</Product>
     <Description>A native Windows controller for TCL S55H soundbars.</Description>
     <AssemblyName>TCL-Soundbar-Control</AssemblyName>
@@ -20,6 +20,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../Soundbar.Native/NativeController.cs" Link="Bluetooth/NativeController.cs" />
+    <Compile Include="../Soundbar.Native/NativeDeviceDiscovery.cs" Link="Bluetooth/NativeDeviceDiscovery.cs" />
     <Compile Include="../Soundbar.Native/Protocol.cs" Link="Bluetooth/Protocol.cs" />
     <EmbeddedResource Include="Resources/icons.xml" />
     <EmbeddedResource Include="Resources/soundbar.ico" />

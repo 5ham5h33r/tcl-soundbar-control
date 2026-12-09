@@ -43,3 +43,17 @@ The existing source, mode, tone, effects, profile, and remote packet definitions
 All physical diagnostic commands were state/version queries. Volume, source, power, pairing, and player actions were not used. Raw exports, addresses, nearby device observations, trace files, and diagnostic browser logs remain in ignored private research storage.
 
 These results cover this laptop and soundbar while awake, on the current Bluetooth input. They do not establish every firmware/adapter combination or prolonged sleep/resume, standby, or competing-controller behavior. The earlier browser implementation's setting-control hardware checks and the native tests are distinguished in HARDWARE-TEST.md.
+
+## Cold Windows cache recovery (v1.1.1)
+
+On the next cold-start failure, the S55H was awake on Bluetooth input and connected to the laptop for audio. Phone Bluetooth was off. Windows' radio was On. Nine saved-address attempts returned no Bluetooth LE device object in roughly 7-14 ms, before GATT service discovery began. The old retries repeated the same unresolved address without refreshing Windows discovery.
+
+A separate 10-second scan received 378 advertisements from other devices and none matching the saved control address or S55H name. Unpaired endpoint snapshot enumeration timed out. The audio endpoint remained connected; its address differed from the control address.
+
+A later scan with extended advertisements allowed observed S55H broadcasts. A simultaneous comparison then received 17 exact saved-name advertisements in each watcher, with the original saved address unchanged. This comparison does not establish that the peripheral is exclusively using extended advertising. It does establish that the device became resolvable after fresh discovery. The unchanged installed v1.1.0 app subsequently connected without a pairing reset, power cycle, source change, or volume change.
+
+Microsoft documents that [FromBluetoothAddressAsync can return null when an unpaired device is absent from Windows' cache](https://learn.microsoft.com/en-us/uwp/api/windows.devices.bluetooth.bluetoothledevice.frombluetoothaddressasync), and recommends advertisement watching or device enumeration to populate that cache.
+
+The patch retains the Windows device ID after verified connection, tries that record first on future connections, and performs one bounded discovery refresh when resolution fails. Discovery uses a nonblocking endpoint watcher alongside active advertisement watching, with extended advertisements allowed. It never waits indefinitely for unpaired snapshot enumeration. Only the saved address or one unambiguous exact advertised identity can replace the saved target; another S55H or duplicate identities cannot be selected silently. Settings still require the existing reported-state/session checks and are never replayed by recovery.
+
+The selector distinguishes detected devices from saved/known records, suppresses unrelated old connection errors, and keeps its own failure next to the available retry action. Opening it pauses background reconnects; Scan again and closing the selector can cancel its pending attempt. Private traces and identifiers remain under ignored research storage.
