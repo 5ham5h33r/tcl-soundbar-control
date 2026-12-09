@@ -33,7 +33,7 @@ npm run check
 
 Building requires the .NET 10 SDK. The build publishes `dist/native/TCL-Soundbar-Control.exe`, SHA-256 sums, notices, and the native verification report. The Windows release workflow publishes that tested artifact only after its Windows checks and the complete browser regression suite pass.
 
-The 132 native checks cover reported input selection and its animation, real hover contrast in both themes, keyboard/automation patterns, stale media targeting, modal ownership, tone resets, source/profile availability, tray/X/minimize behavior, and scroll-free Controls/Remote layouts at 398 x 629, 380 x 640, and 1100 x 720 client DIPs. They include 59 protocol vectors and use simulated soundbar data. The separate packaged-process check covers hidden startup, second-launch handoff, and graceful exit.
+The 133 native checks cover reported input selection and its animation, real hover contrast in both themes, keyboard/automation patterns, stale media targeting, modal ownership, tone resets, source/profile availability, tray/X/minimize behavior, and scroll-free Controls/Remote layouts at 398 x 629, 380 x 640, and 1100 x 720 client DIPs. They include 59 protocol vectors and use simulated soundbar data. The separate packaged-process check covers hidden startup, second-launch handoff, and graceful exit.
 
 The shared `Soundbar.Native/NativeController.cs` and `Protocol.cs` files are linked into the app without modifications. Calls execute on the MTA thread pool, outside WPF's STA. Reports remain authoritative, commands carry the observed session ID, and stale queued writes are never replayed on a replacement connection. No new Bluetooth transport is introduced by the native interface.
 

@@ -69,7 +69,7 @@ Optionally install the tested build locally with Desktop/Start menu shortcuts:
 .\desktop\install-native.ps1
 ```
 
-The native build runs 128 isolated checks, including 59 independent protocol vectors. Windows CI also checks the packaged process, single-instance handoff, clean exit, and tray/window lifecycle. Version tags publish the tested artifact after all release checks pass. The WPF app links the established native Bluetooth engine directly; it does not introduce a new transport.
+The native build runs 133 isolated checks, including 59 independent protocol vectors. Windows CI also checks the packaged process, single-instance handoff, clean exit, and tray/window lifecycle. Version tags publish the tested artifact after all release checks pass. The WPF app links the established native Bluetooth engine directly; it does not introduce a new transport.
 
 The web interface remains available for development with Node.js 22 or newer:
 

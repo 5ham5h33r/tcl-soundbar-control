@@ -1152,7 +1152,7 @@ internal sealed partial class MainWindow : Window
         activePopup = new Popup { Child = border, AllowsTransparency = true, StaysOpen = true, PlacementTarget = anchor, Placement = above ? PlacementMode.Top : PlacementMode.Bottom, HorizontalOffset = anchor.ActualWidth - width, VerticalOffset = above ? -8 : 8 };
         var popup = activePopup;
         border.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { popup.IsOpen = false; anchor.Focus(); e.Handled = true; } };
-        popup.Opened += (_, _) => Dispatcher.BeginInvoke(() => NativeChecks.Descendants(border).OfType<Button>().FirstOrDefault()?.Focus(), DispatcherPriority.Input);
+        popup.Opened += (_, _) => Dispatcher.BeginInvoke(() => { if (popup.IsOpen && !border.IsKeyboardFocusWithin) NativeChecks.Descendants(border).OfType<Button>().FirstOrDefault()?.Focus(); }, DispatcherPriority.Input);
         popup.IsOpen = true;
     }
     public void ToggleCompact()

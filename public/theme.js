@@ -55,7 +55,13 @@
       });
     });
     popover.addEventListener('toggle', (event) => {
-      if (event.newState === 'open') popover.querySelector('button[aria-pressed=true]').focus();
+      if (
+        event.newState === 'open' &&
+        popover.matches(':popover-open') &&
+        !popover.contains(document.activeElement)
+      ) {
+        popover.querySelector('button[aria-pressed=true]').focus();
+      }
     });
     window.addEventListener('resize', () => {
       if (!popover.matches(':popover-open')) return;

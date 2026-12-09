@@ -68,7 +68,10 @@ internal static class NativeChecks
         Check(window.CurrentPopover?.IsOpen == true && window.CurrentPopover.Child is FrameworkElement connection && connection.Width == 200, "Connection recovery popover opens in one click");
         window.CurrentPopover!.IsOpen = false;
         Click(window, "Appearance");
+        var focusedAppearance = Descendants(window.CurrentPopover!.Child).OfType<Button>().Single(x => AutomationProperties.GetName(x) == "Dark");
+        focusedAppearance.Focus();
         await Idle(window);
+        Check(focusedAppearance.IsKeyboardFocused, "Delayed native popover opening preserves chosen keyboard focus");
         Check(window.CurrentPopover?.IsOpen == true && window.CurrentPopover.Child is FrameworkElement appearance && appearance.Width == 196, "Appearance popover matches reference width");
         var light = Descendants(window.CurrentPopover!.Child).OfType<Button>().Single(x => AutomationProperties.GetName(x) == "Light");
         light.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

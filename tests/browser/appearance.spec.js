@@ -135,7 +135,13 @@ test('compact appearance stays small, supports keyboard and Escape, and preserve
   await expect(popover).toBeHidden();
   await expect(trigger).toBeFocused();
   await trigger.click();
-  await popover.getByRole('button', { name: 'Dark', exact: true }).focus();
+  const darkOption = popover.getByRole('button', { name: 'Dark', exact: true });
+  await darkOption.focus();
+  // A delayed open notification must not steal focus after the user moves it.
+  await popover.evaluate((element) =>
+    element.dispatchEvent(new ToggleEvent('toggle', { oldState: 'closed', newState: 'open' })),
+  );
+  await expect(darkOption).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(popover).toBeHidden();

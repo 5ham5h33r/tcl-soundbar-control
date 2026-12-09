@@ -10,4 +10,4 @@ Soundbar Control 1.1.0 now runs entirely as a native Windows application. **Down
 
 **Upgrading:** choose Exit in the current controller's tray menu before replacing the EXE. Keep your previous version until the new one is running. The old browser-based Windows app and the preceding WPF preview remain available under earlier releases.
 
-Checks include 132 native assertions with 59 protocol vectors, packaged process lifecycle checks, the full JavaScript/browser regression suite, and the physical-device checks documented in the repository. This independent app remains unsigned. New room calibration, firmware updates, and TCL account features still use TCL Home.
+Checks include 133 native assertions with 59 protocol vectors, packaged process lifecycle checks, the full JavaScript/browser regression suite, and the physical-device checks documented in the repository. This independent app remains unsigned. New room calibration, firmware updates, and TCL account features still use TCL Home.
