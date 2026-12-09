@@ -248,7 +248,8 @@ internal sealed partial class MainWindow : Window
         expand.Width = expand.MinWidth = narrow ? 36 : 100;
         expand.Height = expand.MinHeight = narrow ? 36 : 44;
         expand.VerticalAlignment = VerticalAlignment.Center;
-        expand.Content = narrow ? new Glyph(settings.Compact ? "expand" : "compact", 20) : UI.Row(new Glyph("compact", 20) { Margin = new Thickness(0, 0, 8, 0) }, UI.Text("Compact", 13));
+        expand.Padding = narrow ? new Thickness(0) : new Thickness(10, 6, 10, 6);
+        expand.Content = narrow ? new Glyph(settings.Compact ? "expand" : "compact", 18) : UI.Row(new Glyph("compact", 20) { Margin = new Thickness(0, 0, 8, 0) }, UI.Text("Compact", 13));
         expand.Margin = new Thickness(8, 0, narrow ? 8 : 16, 0);
         expand.SetResourceReference(Button.BorderBrushProperty, "Border");
         expand.In(toolbar, 2);
