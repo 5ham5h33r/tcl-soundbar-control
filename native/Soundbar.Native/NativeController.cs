@@ -9,7 +9,7 @@ using Windows.Storage.Streams;
 
 namespace Soundbar.Native;
 
-internal sealed record SavedDevice(ulong Address, string Name, string AddressType)
+internal sealed record SavedDevice(ulong Address, string Name, string AddressType, string? WindowsId = null)
 {
     public string Id => Convert.ToHexString(SHA256.HashData(BitConverter.GetBytes(Address)))[..16];
 }
@@ -59,7 +59,7 @@ internal sealed class NativeController : IAsyncDisposable
         if (saved != null) discovered[saved.Id] = saved;
         Log("info", "Windows native Bluetooth is ready. No browser Bluetooth permission is required.");
     }
-    static bool IsSoundbar(string name) => Regex.IsMatch(name, @"^tcl_.*S55H", RegexOptions.IgnoreCase);
+    internal static bool IsSoundbar(string name) => Regex.IsMatch(name, @"^tcl_.*S55H", RegexOptions.IgnoreCase);
     void MigrateBrowserChoice(string directory)
     {
         // Migrate only the owner's explicit previous device choice, never a guessed neighboring device.
@@ -146,24 +146,43 @@ internal sealed class NativeController : IAsyncDisposable
     }
     async Task<object> Scan()
     {
-        var found = new Dictionary<string, SavedDevice>();
-        var watcher = new BluetoothLEAdvertisementWatcher { ScanningMode = BluetoothLEScanningMode.Active };
-        watcher.Received += (_, advertisement) =>
-        {
-            var name = advertisement.Advertisement.LocalName;
-            if (!IsSoundbar(name)) return;
-            var selected = new SavedDevice(advertisement.BluetoothAddress, name,
-                advertisement.BluetoothAddressType == BluetoothAddressType.Public ? "public" : "random");
-            lock (sync) { discovered[selected.Id] = selected; found[selected.Id] = selected; }
-        };
-        try { watcher.Start(); await Task.Delay(6000); }
-        finally { watcher.Stop(); }
+        SavedDevice? selected;
+        lock (sync) selected = saved;
+        var found = await NativeDeviceDiscovery.Scan(selected, CancellationToken.None);
         lock (sync)
         {
-            var results = found.Values.ToList();
-            if (saved != null && results.All(x => x.Id != saved.Id)) results.Add(saved);
-            return results.Select(x => new { id = x.Id, name = x.Name, nearby = found.ContainsKey(x.Id), saved = saved?.Id == x.Id }).ToArray();
+            foreach (var item in found) discovered[item.Device.Id] = item.Device;
+            var results = found.ToList();
+            var refreshed = selected == null ? null : NativeDeviceDiscovery.MatchSaved(found, selected);
+            if (selected != null && results.All(x => x.Device.Id != selected.Id) && refreshed == null)
+                results.Add(new(selected, false));
+            return results.Select(x => new
+            {
+                id = x.Device.Id, name = x.Device.Name, nearby = x.Present,
+                saved = selected?.Id == x.Device.Id || refreshed?.Id == x.Device.Id,
+                connected = status == "connected" && selected?.Id == x.Device.Id
+            }).ToArray();
         }
+    }
+    async Task<BluetoothLEDevice?> OpenDevice(SavedDevice target, CancellationToken token)
+    {
+        if (!string.IsNullOrEmpty(target.WindowsId))
+        {
+            try
+            {
+                var known = await BluetoothLEDevice.FromIdAsync(target.WindowsId).AsTask(token).WaitAsync(TimeSpan.FromSeconds(4), token);
+                if (known != null)
+                {
+                    if (known.BluetoothAddress == target.Address || known.Name.Equals(target.Name, StringComparison.OrdinalIgnoreCase)) return known;
+                    known.Dispose();
+                }
+            }
+            catch (Exception exception) when (exception is IOException or TimeoutException or ArgumentException or System.Runtime.InteropServices.COMException)
+            { Log("info", "The Windows device record needs rediscovery; trying the saved address."); }
+        }
+        return target.AddressType is "public" or "random"
+            ? await BluetoothLEDevice.FromBluetoothAddressAsync(target.Address, target.AddressType == "public" ? BluetoothAddressType.Public : BluetoothAddressType.Random).AsTask(token).WaitAsync(TimeSpan.FromSeconds(8), token)
+            : await BluetoothLEDevice.FromBluetoothAddressAsync(target.Address).AsTask(token).WaitAsync(TimeSpan.FromSeconds(8), token);
     }
     int CancelCurrent(int? requestId = null, bool final = false)
     {
@@ -198,16 +217,25 @@ internal sealed class NativeController : IAsyncDisposable
             lock (sync) { connectionCancellation = cancellation; saved = target; Save(); error = ""; status = "connecting"; }
             var token = cancellation.Token;
             Exception? failure = null;
+            bool discoveryRefreshed = false;
             for (int attempt = 1; attempt <= 3; attempt++)
             {
                 token.ThrowIfCancellationRequested();
                 try
                 {
                     Log("info", $"Opening Windows native control session ({attempt}/3).");
-                    device = await BluetoothLEDevice.FromBluetoothAddressAsync(target.Address,
-                        target.AddressType == "public" ? BluetoothAddressType.Public : BluetoothAddressType.Random)
-                        .AsTask(token).WaitAsync(TimeSpan.FromSeconds(8), token);
-                    if (device == null) throw new IOException("Windows could not resolve the saved control device.");
+                    var resolved = await NativeDeviceDiscovery.Resolve<BluetoothLEDevice>(target, OpenDevice,
+                        discoveryRefreshed ? null : async (selected, cancellationToken) =>
+                        {
+                            discoveryRefreshed = true;
+                            Log("info", "The saved device is missing from Windows' current cache. Refreshing control discovery once.");
+                            var found = await NativeDeviceDiscovery.Scan(selected, cancellationToken);
+                            lock (sync) foreach (var item in found) discovered[item.Device.Id] = item.Device;
+                            return found;
+                        }, token);
+                    target = resolved.Target;
+                    device = resolved.Device;
+                    if (device == null) throw new IOException("The soundbar's control device isn't currently visible to Windows. Keep it awake and close any other soundbar controller, then try again.");
                     session = await GattSession.FromDeviceIdAsync(device.BluetoothDeviceId).AsTask(token).WaitAsync(TimeSpan.FromSeconds(8), token);
                     sessionHandler = (sender, change) =>
                     {
@@ -258,7 +286,7 @@ internal sealed class NativeController : IAsyncDisposable
                     await Task.Delay(400, token);
                     await Send(S55HProtocol.Query(), token);
                     await reportReady.Task.WaitAsync(TimeSpan.FromSeconds(4), token);
-                    lock (sync) { status = "connected"; connectedGeneration = current; sessionId = Guid.NewGuid().ToString("N"); error = ""; }
+                    lock (sync) { status = "connected"; connectedGeneration = current; sessionId = Guid.NewGuid().ToString("N"); error = ""; saved = target with { Address = device.BluetoothAddress, WindowsId = device.DeviceId }; discovered[saved.Id] = saved; Save(); }
                     Log("info", "Windows control session ready; live soundbar state received.");
                     // Version is informative; a version query never changes sound settings.
                     await Send(S55HProtocol.Query(24), token);
@@ -272,7 +300,7 @@ internal sealed class NativeController : IAsyncDisposable
                     if (attempt < 3) { lock (sync) status = "reconnecting"; await Task.Delay(attempt * 1000, token); }
                 }
             }
-            throw new IOException("Couldn't open the soundbar's control connection. Try Select soundbar.", failure);
+            throw new IOException(failure?.Message ?? "Windows could not establish the soundbar control connection. Try again when its control device is available.", failure);
         }
         catch (Exception exception)
         {

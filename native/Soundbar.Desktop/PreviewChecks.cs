@@ -59,6 +59,47 @@ internal static class NativeChecks
         Check(startupLegacy.command == "\"C:\\Apps\\TCL-Soundbar-Control.exe\" --start-hidden", "Legacy startup preserves its opt-in at the new executable");
         var startupCustom = WindowHost.PlanStartupMigration("\"C:\\Custom\\MyController.exe\"", null, @"C:\Apps\TCL-Soundbar-Control.exe");
         Check(startupCustom.command == null && !startupCustom.removePreview, "Startup migration leaves unrelated custom commands alone");
+        var savedChoice = new SavedDevice(1, "tcl_demoS55H_selected", "random");
+        var refreshedChoice = savedChoice with
+        {
+            Address = 2,
+            WindowsId = "demo-endpoint"
+        };
+        Check(NativeDeviceDiscovery.MatchSaved([new(savedChoice, true, true)], savedChoice) == savedChoice, "Discovery retains an observed saved address");
+        Check(NativeDeviceDiscovery.MatchSaved([new(savedChoice, true), new(refreshedChoice, true, true)], savedChoice) == refreshedChoice, "Fresh exact identity takes precedence over a stale cached address");
+        Check(NativeDeviceDiscovery.MatchSaved([new(refreshedChoice, true, true), new(refreshedChoice with { Address = 3 }, true, true)], savedChoice) == null, "Duplicate advertised identities cannot silently replace the saved soundbar");
+        Check(NativeDeviceDiscovery.MatchSaved([new(new SavedDevice(4, "tcl_demoS55H_other", "public"), true, true)], savedChoice) == null, "Discovery never substitutes another S55H");
+        Check(JsonSerializer.Deserialize<SavedDevice>("{\"Address\":1,\"Name\":\"tcl_demoS55H_selected\",\"AddressType\":\"random\"}")?.WindowsId == null, "Existing saved-device files migrate without losing their choice");
+        Check(NativeDeviceDiscovery.TryAddress("00:00:00:00:00:01", out var parsedAddress) && parsedAddress == 1 && !NativeDeviceDiscovery.TryAddress("not-an-address", out _), "Endpoint addresses require a valid hexadecimal address");
+        int opens = 0, discoveries = 0;
+        var recovered = await NativeDeviceDiscovery.Resolve<string>(savedChoice,
+            (choice, _) => Task.FromResult(++opens == 1 ? null : choice.WindowsId),
+            (_, _) => { discoveries++; return Task.FromResult(new[] { new DiscoveredSoundbar(refreshedChoice, true, true) }); }, CancellationToken.None);
+        Check(recovered.Device == "demo-endpoint" && opens == 2 && discoveries == 1, "A cold Windows device cache triggers exactly one discovery and reopens the refreshed endpoint");
+        opens = discoveries = 0;
+        var fast = await NativeDeviceDiscovery.Resolve<string>(savedChoice,
+            (_, _) => { opens++; return Task.FromResult<string?>("already-available"); },
+            (_, _) => { discoveries++; return Task.FromResult(Array.Empty<DiscoveredSoundbar>()); }, CancellationToken.None);
+        Check(fast.Device == "already-available" && opens == 1 && discoveries == 0, "A working saved connection never runs unnecessary discovery");
+        opens = discoveries = 0;
+        var absent = await NativeDeviceDiscovery.Resolve<string>(savedChoice,
+            (_, _) => { opens++; return Task.FromResult<string?>(null); },
+            (_, _) => { discoveries++; return Task.FromResult(Array.Empty<DiscoveredSoundbar>()); }, CancellationToken.None);
+        Check(absent.Device == null && opens == 2 && discoveries == 1, "An absent device ends its bounded discovery without an endless retry");
+        bool cancelledRecovery = false;
+        using (var cancellation = new CancellationTokenSource())
+        {
+            try
+            {
+                await NativeDeviceDiscovery.Resolve<string>(savedChoice, (_, _) => Task.FromResult<string?>(null),
+                    (_, _) => { cancellation.Cancel(); return Task.FromResult(new[] { new DiscoveredSoundbar(refreshedChoice, true, true) }); }, cancellation.Token);
+            }
+            catch (OperationCanceledException) { cancelledRecovery = true; }
+        }
+        Check(cancelledRecovery, "Cancelling discovery cannot open a late replacement connection");
+        Check(MainWindow.DiscoveryStatus([JsonSerializer.SerializeToElement(new { nearby = false })]).StartsWith("No nearby"), "A saved-only selector result is not described as a fresh discovery");
+        Check(MainWindow.DiscoveryStatus([]).StartsWith("No S55H"), "An empty scan has its own recovery message");
+        Check(MainWindow.DiscoveryStatus([JsonSerializer.SerializeToElement(new { nearby = false, connected = true, saved = true })]).StartsWith("Your soundbar is connected"), "An already connected soundbar is not reported as an unavailable saved device");
         var accessibleVolume = Descendants(window).OfType<AudioSlider>().First();
         ((IRangeValueProvider)UIElementAutomationPeer.CreatePeerForElement(accessibleVolume)!.GetPattern(PatternInterface.RangeValue)!).SetValue(26);
         Check(model.Value("volume") == 26, "Accessible slider actually changes the simulated device");
@@ -144,7 +185,14 @@ internal static class NativeChecks
         });
         await Modal(window, "Connection help", dialog => Check(dialog.Owner == window, "Native modal ownership"));
         await Modal(window, "Device & connection details", dialog => Check(Descendants(dialog).OfType<CheckBox>().Count() == 2, "Reconnect and media settings; window options remain in tray"));
-        await Modal(window, "Select soundbar", dialog => Check(Descendants(dialog).OfType<Button>().Any(x => AutomationProperties.GetName(x) == "Demo soundbar"), "Native device selection recovery"));
+        const string staleConnectionError = "Old connection failed. Try Select soundbar.";
+        model.SetError(staleConnectionError);
+        await Modal(window, "Select soundbar", dialog =>
+        {
+            Check(Descendants(dialog).OfType<Button>().Any(x => AutomationProperties.GetName(x) == "Demo soundbar"), "Native device selection recovery");
+            Check(!Descendants(dialog).OfType<TextBlock>().Any(x => x.IsVisible && x.Text.Contains(staleConnectionError)), "The selector never repeats a stale instruction to select the soundbar");
+        });
+        model.ClearError();
         window.Close();
         Check(!window.IsVisible, "X hides instead of closing");
         WindowHost.Show(window);

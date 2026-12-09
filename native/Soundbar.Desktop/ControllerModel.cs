@@ -27,6 +27,7 @@ internal sealed class ControllerModel : IAsyncDisposable
     string fingerprint = "";
     DateTime nextReconnect = DateTime.MaxValue;
     bool connecting;
+    bool selecting;
     bool wanted;
     int connectionIntent;
     bool connectSubmitted;
@@ -167,7 +168,7 @@ internal sealed class ControllerModel : IAsyncDisposable
                     }
                 if (expired)
                     Changed?.Invoke();
-                if (wanted && AutoReconnect && SavedId != null && !Connected && !connecting && DateTime.UtcNow >= nextReconnect)
+                if (!selecting && wanted && AutoReconnect && SavedId != null && !Connected && !connecting && DateTime.UtcNow >= nextReconnect)
                 {
                     nextReconnect = DateTime.UtcNow.AddSeconds(3);
                     _ = Connect();
@@ -328,6 +329,17 @@ internal sealed class ControllerModel : IAsyncDisposable
                 Apply(snapshot);
         }
         catch (Exception e) { if (intent == connectionIntent) SetError(e.Message); }
+    }
+    public async Task BeginSelection()
+    {
+        selecting = true;
+        if (connecting)
+            await Disconnect();
+    }
+    public void EndSelection()
+    {
+        selecting = false;
+        AllowAutomaticReconnect();
     }
     public async Task<JsonElement[]> Scan()
     {

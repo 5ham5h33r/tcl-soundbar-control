@@ -73,3 +73,9 @@ The WPF app was installed locally and connected to the owner's S55H using the re
 Switching Controls/Remote kept the connection. Closing with X hid the window, and a second launch reopened the same process with live volume intact. Separate packaged-process checks passed hidden startup, second-instance handoff, graceful `--exit`, and `--exit` when no instance exists. The media block also brought the active Spotify app forward without sending a playback command.
 
 The stable UI links the same `NativeController.cs` and `Protocol.cs` as the working native backend; neither file changed. The native automation suite covers 133 assertions including 59 independent protocol vectors. These checks supplement the earlier protocol/hardware coverage; they do not claim a new physical exercise of power/standby, every audio route, or soundbar playback commands. Physical Bluetooth reliability still depends on the adapter, driver, and soundbar's available control service.
+
+## Cold-cache recovery patch checks
+
+The installed v1.1.1 patch connected with live reports and unchanged volume. Opening Select soundbar and completing a scan preserved that connection; the selector showed Connected rather than reporting its saved entry as missing. The old instruction to open Select soundbar was absent. The verified connection saved its Windows device record, and a clean exit/relaunch successfully reopened that remembered record. No sound-setting, source, audio-pairing, or power changes were sent during these checks.
+
+The original cold-cache failure, discovery-only recovery, and the limits of the advertisement comparison are recorded in CONNECTION-INVESTIGATION.md. Forced cache misses and cancellation are additionally covered through injected discovery/lookup tests without resetting the owner's working Bluetooth stack.
