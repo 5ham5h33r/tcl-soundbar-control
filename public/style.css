@@ -1480,7 +1480,7 @@ body[data-density='compact'] .listening-panel {
   h1 {
     font-size: 22px;
   }
-  .toolbar > .header-actions > .primary-button {
+  .toolbar > .header-actions > .connection-split {
     grid-column: 2;
     grid-row: 1;
   }
@@ -2715,4 +2715,112 @@ body[data-media-visible='true'] .volume-actions {
 }
 :root[data-input='pointer'] .switch:focus-visible::before {
   outline: none;
+}
+
+/* A separate picker action remains usable while a saved connection is pending. */
+.connection-split {
+  display: inline-flex;
+  align-items: stretch;
+  flex-shrink: 0;
+}
+.connection-split #connect {
+  margin: 0;
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+.connection-options {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  min-width: 26px;
+  min-height: 44px;
+  padding: 4px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 0 8px 8px 0;
+  border-inline-start: 1px solid color-mix(in srgb, var(--on-accent) 22%, transparent);
+}
+.connection-options svg {
+  width: 12px;
+  height: 12px;
+  transform: rotate(90deg);
+}
+.connection-options:hover:not(:disabled) {
+  background: var(--accent);
+  filter: brightness(0.9);
+}
+.connection-split:has(.disconnect) .connection-options {
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid var(--border);
+}
+.connection-popover {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: 200px;
+  max-width: calc(100% - 24px);
+  padding: 4px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 6px 24px #0002;
+}
+.connection-popover button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  font-size: 14px;
+  text-align: start;
+}
+.connection-popover button:hover {
+  background: var(--inset);
+}
+body.compact-ui .toolbar .connection-split {
+  grid-column: 3;
+  grid-row: 1;
+}
+body.compact-ui .toolbar .connection-split #connect {
+  padding-inline: 4px 8px;
+  gap: 4px;
+}
+
+#native-picker {
+  width: min(420px, calc(100% - 32px));
+}
+#native-picker .dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#native-scan-status {
+  margin-block: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.native-device {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px;
+  text-align: start;
+}
+.native-device > span {
+  display: grid;
+  gap: 3px;
+}
+.native-device strong {
+  font-weight: 600;
+  font-size: 14px;
+}
+.native-device small {
+  color: var(--muted);
+  font-size: 13px;
 }

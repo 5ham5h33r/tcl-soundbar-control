@@ -8,6 +8,7 @@ export async function mockBluetooth(
         localStorage.setItem('soundbar-reconnect-opt-in', String(autoReconnect));
       window.testWrites = [];
       window.testPickerCount = 0;
+      window.testConnectCount = 0;
       let state = {
         volume: 24,
         source: 1,
@@ -102,6 +103,15 @@ export async function mockBluetooth(
       device.gatt = {
         connected: false,
         async connect() {
+          window.testConnectCount++;
+          if (window.testMissingCacheFailures > 0) {
+            window.testMissingCacheFailures--;
+            throw new DOMException('Bluetooth Device is no longer in range.', 'NetworkError');
+          }
+          if (window.testTransientConnectFailures > 0) {
+            window.testTransientConnectFailures--;
+            throw new DOMException('Connection Error: Connection attempt failed.', 'NetworkError');
+          }
           const pending = window.testPendingConnection;
           if (pending) await pending;
           if (window.testConnectionFailure) throw new Error('Connection attempt failed');
@@ -115,6 +125,14 @@ export async function mockBluetooth(
           }
         },
         async getPrimaryService() {
+          if (window.testSetupDisconnectFailures > 0) {
+            window.testSetupDisconnectFailures--;
+            this.disconnect();
+            throw new DOMException(
+              'GATT Server is disconnected. Cannot retrieve services. (Re)connect first with `device.gatt.connect`.',
+              'NetworkError',
+            );
+          }
           return {
             async getCharacteristic(id) {
               return id.includes('25e0') ? writer : notify;

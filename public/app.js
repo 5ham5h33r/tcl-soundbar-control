@@ -1,11 +1,13 @@
 import { desktopInfo } from './host.js';
-import { RememberedSoundbar } from './remembered.js';
+import { RememberedSoundbar, connectionMessage } from './remembered.js';
+import { NativeSoundbar } from './native-bluetooth.js';
 import { PreviewSoundbar } from './demo.js';
 import { SOURCES, MODES, SETTINGS } from './protocol.js';
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => [...document.querySelectorAll(selector)];
-const hardware = new RememberedSoundbar();
+const host = await desktopInfo;
+const hardware = host?.bluetoothControls ? new NativeSoundbar(host) : new RememberedSoundbar();
 let remote = hardware;
 let preview = false;
 let busy = true;
@@ -158,6 +160,8 @@ function render() {
   $('#connection-status').className = 'status-pill ' + (preview ? 'preview' : connected ? 'connected' : '');
   $('#connect').disabled = busy || connecting || hardware.restoring || hostStopped || hardware.pickerOpen;
   $('#choose-soundbar').disabled = hostStopped || hardware.pickerOpen;
+  $('#connection-options').disabled = hostStopped || hardware.pickerOpen;
+  $('#select-soundbar').disabled = hostStopped || hardware.pickerOpen;
   $('#connect').classList.toggle('disconnect', connected && !preview);
   $('#connect span').textContent = preview
     ? 'Connect real soundbar'
@@ -443,16 +447,18 @@ async function connectSoundbar(forcePicker = false) {
     render();
     return;
   }
-  const usePicker = forcePicker || !hardware.auto;
+  const usePicker = forcePicker || !hardware.remembers || !hardware.saved;
   busy = true;
   message(
     usePicker || !hardware.info?.rememberedName
-      ? 'Choose the tcl_...S55H... control device in the Bluetooth picker.'
+      ? host?.bluetoothControls
+        ? 'Select your soundbar.'
+        : 'Choose the tcl_...S55H... control device in the Bluetooth picker.'
       : 'Reconnecting to your saved soundbar...',
   );
   render();
   try {
-    await hardware.connect({ showAll: $('#show-all').checked, forcePicker: usePicker });
+    await hardware.connect({ showAll: $('#show-all').checked, forcePicker });
     if (ticket !== connectionTicket) return;
     if (hardware.status !== 'connected') {
       message(
@@ -468,7 +474,7 @@ async function connectSoundbar(forcePicker = false) {
     message(
       error.name === 'NotFoundError'
         ? 'No device selected. Use Choose soundbar when you are ready.'
-        : error.message,
+        : connectionMessage(error),
       error.name === 'NotFoundError' ? '' : 'error',
     );
   } finally {

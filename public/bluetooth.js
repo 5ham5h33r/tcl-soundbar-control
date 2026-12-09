@@ -252,7 +252,7 @@ export class Soundbar extends EventTarget {
   diagnostics() {
     return {
       app: 'tcl-soundbar-control',
-      version: '0.2.1',
+      version: '1.1.0',
       status: this.status,
       browser: navigator.userAgent,
       bluetoothAvailable: Boolean(navigator.bluetooth),

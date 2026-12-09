@@ -96,6 +96,7 @@ test('appearance remains usable when local storage is unavailable', async ({ pag
 });
 
 test('both appearances keep disconnected controls, help and details accessible', async ({ page }) => {
+  test.setTimeout(60_000); // Six accessibility scans share resources with the parallel UI suite.
   await page.goto('/');
   for (const theme of ['light', 'dark']) {
     await chooseAppearance(page, theme);

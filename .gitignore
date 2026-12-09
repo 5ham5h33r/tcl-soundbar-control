@@ -13,3 +13,7 @@ dist/
 __pycache__/
 *.pyc
 *.spec
+
+# Native build outputs
+native/**/bin/
+native/**/obj/
