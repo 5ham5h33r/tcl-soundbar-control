@@ -4,7 +4,7 @@ using Microsoft.Win32;
 
 namespace Soundbar.Desktop;
 
-internal sealed class PreviewSettings
+internal sealed class DesktopSettings
 {
     public string Theme { get; set; } = "System";
     public string View { get; set; } = "Controls";
@@ -19,12 +19,13 @@ internal sealed class PreviewSettings
         get; set;
     }
     [System.Text.Json.Serialization.JsonIgnore] public bool Persist { get; set; } = true;
+    // Retain the native app's historical settings directory and IPC identity across upgrades.
     public static string DirectoryPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TCLSoundbarControl-WpfPreview");
-    public static PreviewSettings Load()
+    public static DesktopSettings Load()
     {
         try
         {
-            return JsonSerializer.Deserialize<PreviewSettings>(File.ReadAllText(Path.Combine(DirectoryPath, "window.json"))) ?? new();
+            return JsonSerializer.Deserialize<DesktopSettings>(File.ReadAllText(Path.Combine(DirectoryPath, "window.json"))) ?? new();
         }
         catch (Exception e) when (e is IOException or JsonException) { return new(); }
     }
@@ -33,14 +34,17 @@ internal sealed class PreviewSettings
         if (!Persist)
             return;
         Directory.CreateDirectory(DirectoryPath);
-        File.WriteAllText(Path.Combine(DirectoryPath, "window.json"), JsonSerializer.Serialize(this));
+        var path = Path.Combine(DirectoryPath, "window.json");
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, JsonSerializer.Serialize(this));
+        File.Move(temporary, path, true);
     }
 }
 
 internal static class WindowHost
 {
     const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    const string StartupName = "TCLSoundbarWpfPreview";
+    const string StartupName = "TCLSoundbarControl";
     [StructLayout(LayoutKind.Sequential)]
     struct RECT
     {
@@ -124,9 +128,34 @@ internal static class WindowHost
         // Reassert visibility after WPF has updated its managed Visibility state.
         var handle = new WindowInteropHelper(window).Handle;
         ShowWindow(handle, IsIconic(handle) ? 9 : 5);
-        if (window.Compact) Dock(window);
+        if (window.Compact)
+            Dock(window);
         window.Activate();
         SetForegroundWindow(new WindowInteropHelper(window).Handle);
+    }
+    public static void MigrateStartup()
+    {
+        using var key = Registry.CurrentUser.OpenSubKey(RunKey, true);
+        if (key == null)
+            return;
+        var plan = PlanStartupMigration(key.GetValue(StartupName), key.GetValue("TCLSoundbarWpfPreview"), Environment.ProcessPath!);
+        if (plan.command != null)
+            key.SetValue(StartupName, plan.command);
+        if (plan.removePreview)
+            key.DeleteValue("TCLSoundbarWpfPreview", false);
+    }
+    internal static (string? command, bool removePreview) PlanStartupMigration(object? current, object? preview, string executablePath)
+    {
+        bool IsOurEntry(object? value)
+        {
+            if (value is not string entry)
+                return false;
+            var quoted = System.Text.RegularExpressions.Regex.Match(entry, "^\"([^\"]+)\"");
+            var executable = quoted.Success ? quoted.Groups[1].Value : entry;
+            return new[] { "TCL-Soundbar-Control.exe", "TCL-Soundbar-WPF-Preview.exe" }.Contains(Path.GetFileName(executable), StringComparer.OrdinalIgnoreCase);
+        }
+        bool migrate = IsOurEntry(current) || (current == null && IsOurEntry(preview));
+        return (migrate ? "\"" + executablePath + "\" --start-hidden" : null, IsOurEntry(preview));
     }
     public static bool StartupEnabled
     {

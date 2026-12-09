@@ -1,3 +1,5 @@
+> Historical guide for [WPF Preview 1](https://github.com/5ham5h33r/tcl-soundbar-control/releases/tag/wpf-v1.1.0-preview.1). The current stable app is documented in [NATIVE-DESKTOP.md](NATIVE-DESKTOP.md).
+
 # Native WPF preview
 
 This is a separate Windows application. Its interface uses WPF controls and the same bundled vector icons as the existing app. It has no browser, WebView, local web server, Node or Python runtime.

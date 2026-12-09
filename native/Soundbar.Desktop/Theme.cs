@@ -109,7 +109,7 @@ internal static class Theme
         <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" TargetType="ScrollViewer"><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ScrollViewer"><Grid Background="{TemplateBinding Background}"><ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" CanContentScroll="{TemplateBinding CanContentScroll}" Margin="{TemplateBinding Padding}"/><ScrollBar x:Name="PART_VerticalScrollBar" HorizontalAlignment="Right" Orientation="Vertical" Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}" Value="{TemplateBinding VerticalOffset}" Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" Opacity="0"/></Grid><ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="PART_VerticalScrollBar" Property="Opacity" Value="1"/></Trigger></ControlTemplate.Triggers></ControlTemplate></Setter.Value></Setter></Style>
         """);
         Application.Current.Resources[typeof(Slider)] = XamlReader.Parse("""
-        <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Soundbar.Desktop;assembly=TCL-Soundbar-WPF-Preview" TargetType="Slider">
+        <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" xmlns:local="clr-namespace:Soundbar.Desktop;assembly=TCL-Soundbar-Control" TargetType="Slider">
           <Setter Property="MinHeight" Value="40"/><Setter Property="Foreground" Value="{DynamicResource Accent}"/>
           <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Slider">
             <Grid Background="Transparent" VerticalAlignment="Center" Height="40">
@@ -149,7 +149,7 @@ internal sealed class Glyph : FrameworkElement
     }
     static Dictionary<string, XElement> Load()
     {
-        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("TCL_Soundbar_WPF_Preview.Resources.icons.xml")
+        using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("TCL_Soundbar_Control.Resources.icons.xml")
             ?? Assembly.GetExecutingAssembly().GetManifestResourceNames().Where(x => x.EndsWith("icons.xml")).Select(x => Assembly.GetExecutingAssembly().GetManifestResourceStream(x)!).First();
         return XDocument.Load(stream).Descendants().Where(x => x.Name.LocalName == "symbol").ToDictionary(x => x.Attribute("id")!.Value.Replace("i-", ""));
     }

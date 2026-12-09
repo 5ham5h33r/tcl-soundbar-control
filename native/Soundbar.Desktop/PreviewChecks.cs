@@ -7,12 +7,12 @@ using System.Windows.Automation.Provider;
 namespace Soundbar.Desktop;
 
 // Exercised only by --verify. No real soundbar is instantiated in this mode.
-internal static class PreviewChecks
+internal static class NativeChecks
 {
     public static async Task<object> Run(MainWindow window, ControllerModel model)
     {
         if (!model.Demo)
-            throw new InvalidOperationException("Preview checks require demo mode.");
+            throw new InvalidOperationException("Native checks require demo mode.");
         var passed = new List<string>();
         void Check(bool condition, string name)
         {
@@ -51,6 +51,14 @@ internal static class PreviewChecks
         }
         catch (InvalidOperationException) { staleMediaRejected = true; }
         Check(staleMediaRejected, "Stale media cannot open an unrelated app");
+        var startupOff = WindowHost.PlanStartupMigration(null, null, @"C:\Apps\TCL-Soundbar-Control.exe");
+        Check(startupOff.command == null && !startupOff.removePreview, "Startup migration stays opt-in");
+        var startupPreview = WindowHost.PlanStartupMigration(null, "\"C:\\Preview\\TCL-Soundbar-WPF-Preview.exe\" --start-hidden", @"C:\Apps\TCL-Soundbar-Control.exe");
+        Check(startupPreview.command == "\"C:\\Apps\\TCL-Soundbar-Control.exe\" --start-hidden" && startupPreview.removePreview, "Preview startup moves to stable without duplicate registration");
+        var startupLegacy = WindowHost.PlanStartupMigration("\"C:\\Legacy\\tcl-soundbar-control.exe\"", null, @"C:\Apps\TCL-Soundbar-Control.exe");
+        Check(startupLegacy.command == "\"C:\\Apps\\TCL-Soundbar-Control.exe\" --start-hidden", "Legacy startup preserves its opt-in at the new executable");
+        var startupCustom = WindowHost.PlanStartupMigration("\"C:\\Custom\\MyController.exe\"", null, @"C:\Apps\TCL-Soundbar-Control.exe");
+        Check(startupCustom.command == null && !startupCustom.removePreview, "Startup migration leaves unrelated custom commands alone");
         var accessibleVolume = Descendants(window).OfType<AudioSlider>().First();
         ((IRangeValueProvider)UIElementAutomationPeer.CreatePeerForElement(accessibleVolume)!.GetPattern(PatternInterface.RangeValue)!).SetValue(26);
         Check(model.Value("volume") == 26, "Accessible slider actually changes the simulated device");
@@ -60,7 +68,10 @@ internal static class PreviewChecks
         Check(window.CurrentPopover?.IsOpen == true && window.CurrentPopover.Child is FrameworkElement connection && connection.Width == 200, "Connection recovery popover opens in one click");
         window.CurrentPopover!.IsOpen = false;
         Click(window, "Appearance");
+        var focusedAppearance = Descendants(window.CurrentPopover!.Child).OfType<Button>().Single(x => AutomationProperties.GetName(x) == "Dark");
+        focusedAppearance.Focus();
         await Idle(window);
+        Check(focusedAppearance.IsKeyboardFocused, "Delayed native popover opening preserves chosen keyboard focus");
         Check(window.CurrentPopover?.IsOpen == true && window.CurrentPopover.Child is FrameworkElement appearance && appearance.Width == 196, "Appearance popover matches reference width");
         var light = Descendants(window.CurrentPopover!.Child).OfType<Button>().Single(x => AutomationProperties.GetName(x) == "Light");
         light.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -163,7 +174,7 @@ internal static class PreviewChecks
                 foreach (var size in new[] { (398d, 629d), (380d, 640d), (1100d, 720d) })
                 {
                     Theme.Apply(theme);
-                    var layout = new MainWindow(model, new PreviewSettings { View = view, Theme = theme, Compact = size.Item1 < 740, Persist = false }, true) { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, Width = size.Item1, Height = size.Item2, ShowInTaskbar = false, ShowActivated = false, Left = -20000, Top = -20000 };
+                    var layout = new MainWindow(model, new DesktopSettings { View = view, Theme = theme, Compact = size.Item1 < 740, Persist = false }, true) { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, Width = size.Item1, Height = size.Item2, ShowInTaskbar = false, ShowActivated = false, Left = -20000, Top = -20000 };
                     layout.Show();
                     await Idle(layout);
                     if (view == "Controls")
@@ -186,7 +197,9 @@ internal static class PreviewChecks
             }
         }
         // Exercise the actual hover template with a real mouse-over in this isolated demo.
-        var oldCursor = System.Windows.Forms.Cursor.Position; var oldTopmost = window.Topmost; window.Topmost = true;
+        var oldCursor = System.Windows.Forms.Cursor.Position;
+        var oldTopmost = window.Topmost;
+        window.Topmost = true;
         try
         {
             WindowHost.Show(window);
@@ -200,7 +213,8 @@ internal static class PreviewChecks
                     var button = Descendants(window).OfType<Button>().Single(x => AutomationProperties.GetName(x) == label);
                     var point = button.PointToScreen(new Point(button.ActualWidth / 2, button.ActualHeight / 2));
                     System.Windows.Forms.Cursor.Position = new System.Drawing.Point((int)point.X, (int)point.Y);
-                    await Task.Delay(100); Mouse.Synchronize();
+                    await Task.Delay(100);
+                    Mouse.Synchronize();
                     await Idle(window);
                     var plate = (Border)button.Template.FindName("plate", button);
                     Check(button.IsMouseOver && plate.Background is SolidColorBrush brush && brush.Color == Theme.Brush("AccentHover").Color, palette + " accent hover retains its blue background: " + label + $" (hover={button.IsMouseOver}; background={plate.Background}; expected={Theme.Brush("AccentHover")}; bounds={button.ActualWidth}x{button.ActualHeight}; point={point}; cursor={System.Windows.Forms.Cursor.Position}; nativeVisible={WindowHost.NativeVisible(window)}; over={Mouse.DirectlyOver?.GetType().Name})");
