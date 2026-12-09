@@ -7,7 +7,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <Product>TCL Soundbar Control</Product>
     <Description>A native Windows controller for TCL S55H soundbars.</Description>
     <AssemblyName>TCL-Soundbar-Control</AssemblyName>

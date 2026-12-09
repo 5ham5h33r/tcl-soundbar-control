@@ -1,8 +1,7 @@
-# Saved soundbar discovery recovery
+# Effects switches respond to mouse clicks
 
-- Connect now refreshes Windows Bluetooth discovery once if the saved control device is missing from the current cache, then retries using the current Windows device record. Successful connections remember that record for later use.
-- Discovery combines Windows device enumeration with active scans that allow extended advertisements. A saved record is no longer counted as a device detected in the current scan.
-- Select soundbar no longer repeats the stale instruction to open Select soundbar. A failed selection stays in the selector with its actual connection error. Scan again remains available to cancel a pending attempt and start fresh.
-- Closing the selector cancels its pending attempt. Late results cannot close another dialog or reconnect after cancellation. An already connected soundbar is identified as Connected.
+- Fixed Night mode, Surround Enhance, Dialogue Enhance, and DTS Virtual:X switches ignoring mouse input. Their shared template now provides a transparent 44 x 44 clickable area without changing the visible styling.
+- Covers the effects in Controls, Sound settings, and the Remote companion panel. Values still follow soundbar reports.
+- Includes the compact Expand button's centered, smaller icon and corrected padding.
 
-The control protocol and sound-setting packets are unchanged. There are 147 isolated native checks, including forced cold-cache recovery, bounded failure, cancellation, identity matching, old saved-file compatibility, selector messages, and the existing 59 protocol vectors. The full JavaScript/browser regression suite remains required for release.
+Validation includes 152 native checks, with new pointer hit tests that reproduce the original failure instead of invoking click handlers directly. All four effects were also toggled and restored through real mouse clicks on the owner's S55H, with device-report confirmation. Original effect states and volume were preserved. Bluetooth and protocol code are unchanged.

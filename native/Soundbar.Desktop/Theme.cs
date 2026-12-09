@@ -66,7 +66,7 @@ internal static class Theme
         """);
         var switchStyle = new Style(typeof(Button), buttonStyle);
         switchStyle.Setters.Add(new Setter(Control.TemplateProperty, XamlReader.Parse("""
-        <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></ControlTemplate>
+        <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><Border Background="Transparent"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></Border></ControlTemplate>
         """)));
         Application.Current.Resources["SwitchControl"] = switchStyle;
         var handsetStyle = (Style)XamlReader.Parse("""
