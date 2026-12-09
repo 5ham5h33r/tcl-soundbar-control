@@ -16,7 +16,7 @@ internal sealed class ControllerModel : IAsyncDisposable
     readonly CancellationTokenSource lifetime = new();
     bool demo;
     readonly bool observe;
-    const string DemoState = """{"volume":24,"source":3,"eq":1,"bass":0,"treble":0,"power":1,"mute":0,"dts":1,"night":0,"surround":1,"dialogue":0,"profile":0,"profiles":[true,false,true],"playing":1,"version":"Preview demo"}""";
+    const string DemoState = """{"volume":24,"source":3,"eq":1,"bass":0,"treble":0,"power":1,"mute":0,"dts":1,"night":0,"surround":1,"dialogue":0,"profile":0,"profiles":[true,false,true],"playing":1,"version":"Demo soundbar"}""";
     Dictionary<string, JsonElement>? demoValues;
     readonly HttpClient http = new() { Timeout = TimeSpan.FromSeconds(2) };
     Uri? observedBase;
@@ -275,7 +275,7 @@ internal sealed class ControllerModel : IAsyncDisposable
         try
         {
             if (await FindInstalledOwner())
-                throw new InvalidOperationException("Your installed controller is already connected. Exit it from its tray menu before connecting this preview.");
+                throw new InvalidOperationException("Another soundbar controller is already connected. Exit it from its tray menu, then connect again.");
             if (intent != connectionIntent)
                 return;
             connectSubmitted = true;

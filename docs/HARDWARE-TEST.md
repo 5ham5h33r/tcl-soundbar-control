@@ -2,7 +2,7 @@
 
 Automated tests simulate Bluetooth. Complete these checks on the physical bar before calling hardware integration verified.
 
-1. Start the app in Chrome/Edge, turn on Windows Bluetooth and the bar, close TCL Home on the phone.
+1. Start the Windows app, turn on Windows Bluetooth and the bar, and close other controllers. Browser-only development mode can also be tested in Chrome/Edge.
 2. Click Connect, select tcl_...S55H..., and compare initial source/volume with the bar. If values do not arrive, export a log before changing settings.
 3. Switch between HDMI eARC and another connected source. Check actual audio and indicator as well as the app.
 4. At a comfortable starting volume, test mute/unmute, one volume step, and a nearby absolute volume. Avoid maximum.
@@ -65,3 +65,11 @@ The Windows app now uses the independently verified C# path for Bluetooth. The b
 The installed EXE passed 5/5 read-only reconnect cycles, 3/3 canceled-setup/reconnect races, and 2/2 full cold starts with valid live source/volume reports. Stale-session queries were rejected. Tray hide/show preserved the native session, one tray icon, and the existing 821x1328 physical-pixel window at 200% scaling. The native helper extracted by the EXE matched the tested helper's SHA-256. The app was left visible and connected. No diagnostic browser flags or ETW capture remained active.
 
 The real UI also passed 5/5 Connect cycles, native Select soundbar, page reload, browser close/reopen, and tray hide/show with retained session identity. See [the connection investigation](CONNECTION-INVESTIGATION.md) for the matrix, observed failure stages, and scope limits. All physical diagnostics used only state/version queries.
+
+## Native desktop stable release checks
+
+The WPF app was installed locally and connected to the owner's S55H using the remembered device, without opening a browser or device picker. Repeated disconnect/reconnect checks and a clean process exit/relaunch all restored live reports. The final measured connection completed in about 4.5 seconds. Volume stayed at its baseline of 16; no sound-setting or playback writes were sent during these checks.
+
+Switching Controls/Remote kept the connection. Closing with X hid the window, and a second launch reopened the same process with live volume intact. Separate packaged-process checks passed hidden startup, second-instance handoff, graceful `--exit`, and `--exit` when no instance exists. The media block also brought the active Spotify app forward without sending a playback command.
+
+The stable UI links the same `NativeController.cs` and `Protocol.cs` as the working native backend; neither file changed. The native automation suite covers 132 assertions including 59 independent protocol vectors. These checks supplement the earlier protocol/hardware coverage; they do not claim a new physical exercise of power/standby, every audio route, or soundbar playback commands. Physical Bluetooth reliability still depends on the adapter, driver, and soundbar's available control service.

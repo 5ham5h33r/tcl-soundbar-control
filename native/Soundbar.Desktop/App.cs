@@ -14,7 +14,7 @@ internal sealed class App : Application
         get; private set;
     }
     static MainWindow? window;
-    static PreviewSettings settings = null!;
+    static DesktopSettings settings = null!;
     ControllerModel? model;
     Forms.NotifyIcon? tray;
     Mutex? mutex;
@@ -33,10 +33,10 @@ internal sealed class App : Application
         }
         catch (Exception e)
         {
-            Directory.CreateDirectory(PreviewSettings.DirectoryPath);
-            File.WriteAllText(Path.Combine(PreviewSettings.DirectoryPath, "preview-error.log"), e.ToString());
+            Directory.CreateDirectory(DesktopSettings.DirectoryPath);
+            File.WriteAllText(Path.Combine(DesktopSettings.DirectoryPath, "desktop-error.log"), e.ToString());
             if (!args.Contains("--capture") && !args.Contains("--verify") && !args.Contains("--smoke"))
-                MessageBox.Show(e.Message, "Soundbar WPF preview", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show(e.Message, "Soundbar Control", MessageBoxButton.OK, MessageBoxImage.Error);
             return 1;
         }
     }
@@ -52,13 +52,18 @@ internal sealed class App : Application
         if (!isolated)
         {
             mutex = new Mutex(true, "Local\\TCLSoundbar-WpfPreview", out var created);
-            if (!created)
+            if (!created || args.Contains("--exit"))
             {
                 try
                 {
+                    if (created)
+                    {
+                        Shutdown();
+                        return;
+                    }
                     using var pipe = new NamedPipeClientStream(".", "TCLSoundbar-WpfPreview", PipeDirection.Out);
                     await pipe.ConnectAsync(1500);
-                    pipe.WriteByte(1);
+                    pipe.WriteByte(args.Contains("--exit") ? (byte)2 : (byte)1);
                 }
                 catch (Exception e) when (e is IOException or TimeoutException) { }
                 Shutdown();
@@ -66,7 +71,7 @@ internal sealed class App : Application
             }
             _ = Listen();
         }
-        settings = isolated ? new PreviewSettings() : PreviewSettings.Load();
+        settings = isolated ? new DesktopSettings() : DesktopSettings.Load();
         settings.Persist = !isolated;
         if (Option("--theme") is string theme)
             settings.Theme = theme;
@@ -75,7 +80,7 @@ internal sealed class App : Application
         if (args.Contains("--expanded"))
             settings.Compact = false;
         Theme.Apply(settings.Theme);
-        var directory = PreviewSettings.DirectoryPath;
+        var directory = DesktopSettings.DirectoryPath;
         // Only copy the remembered device, never the installed app's auto-connect preference.
         if (!isolated)
         {
@@ -119,7 +124,7 @@ internal sealed class App : Application
                 var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
                 timer.Tick += (_, _) => { timer.Stop(); var dialog = window.OwnedWindows.Cast<Window>().Last(x => x.IsVisible); dialog.UpdateLayout(); CaptureComposite(window, dialog, capture); dialog.Close(); };
                 timer.Start();
-                window.OpenPreviewDialog(dialogName);
+                window.OpenCaptureDialog(dialogName);
                 Exiting = true;
                 window.Close();
                 Shutdown();
@@ -138,12 +143,23 @@ internal sealed class App : Application
             Shutdown();
             return;
         }
+        if (!isolated)
+        {
+            try
+            {
+                WindowHost.MigrateStartup();
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+            {
+                model.SetError("Couldn't update Windows startup. Toggle Run at Windows startup in the tray to try again.");
+            }
+        }
         MakeTray();
         window.SourceInitialized += (_, _) => { WindowHost.ApplyTitleTheme(window); if (settings.Compact) WindowHost.Dock(window); };
         if (args.Contains("--start-hidden"))
             new WindowInteropHelper(window).EnsureHandle();
         else
-            window.Show();
+            WindowHost.Show(window);
         await window.InitializeModel();
         SystemEvents.UserPreferenceChanged += OnSystemPreference;
         if (args.Contains("--verify"))
@@ -151,7 +167,7 @@ internal sealed class App : Application
             object report;
             try
             {
-                report = await PreviewChecks.Run(window, model);
+                report = await NativeChecks.Run(window, model);
             }
             catch (Exception e) { report = new { ok = false, error = e.ToString(), hardwareAccessed = false }; Environment.ExitCode = 1; }
             File.WriteAllText(Option("--report") ?? Path.Combine(directory, "checks.json"), JsonSerializer.Serialize(report, new JsonSerializerOptions { WriteIndented = true }));
@@ -249,7 +265,7 @@ internal sealed class App : Application
     {
         var assembly = Assembly.GetExecutingAssembly();
         using var stream = assembly.GetManifestResourceStream(assembly.GetManifestResourceNames().Single(x => x.EndsWith("soundbar.ico")))!;
-        tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(stream), Text = "TCL Soundbar - WPF preview", Visible = true };
+        tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(stream), Text = "TCL Soundbar Control", Visible = true };
         bool activeOnPress = false;
         tray.MouseDown += (_, e) => { if (e.Button == Forms.MouseButtons.Left) activeOnPress = Dispatcher.Invoke(() => WindowHost.Foreground(window!)); };
         tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Dispatcher.Invoke(() => WindowHost.Toggle(window!, activeOnPress)); };
@@ -258,12 +274,12 @@ internal sealed class App : Application
         var top = new Forms.ToolStripMenuItem("Always on top") { CheckOnClick = true, Checked = settings.AlwaysOnTop };
         top.Click += (_, _) => Dispatcher.Invoke(() => SetTopmost(top.Checked));
         menu.Items.Add(top);
-        var startup = new Forms.ToolStripMenuItem("Run preview on Windows startup") { CheckOnClick = true, Checked = WindowHost.StartupEnabled };
+        var startup = new Forms.ToolStripMenuItem("Run at Windows startup") { CheckOnClick = true, Checked = WindowHost.StartupEnabled };
         startup.Click += (_, _) => { try { WindowHost.SetStartup(startup.Checked); } catch (Exception e) { Dispatcher.Invoke(() => model!.SetError(e.Message)); startup.Checked = WindowHost.StartupEnabled; } };
         menu.Items.Add(startup);
         menu.Opening += (_, _) => { top.Checked = settings.AlwaysOnTop; startup.Checked = WindowHost.StartupEnabled; };
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Exit preview", null, async (_, _) => await Dispatcher.InvokeAsync(ExitApp).Task.Unwrap());
+        menu.Items.Add("Exit", null, async (_, _) => await Dispatcher.InvokeAsync(ExitApp).Task.Unwrap());
         tray.ContextMenuStrip = menu;
     }
     public static void SetTopmost(bool value)
@@ -281,9 +297,21 @@ internal sealed class App : Application
             {
                 using var pipe = new NamedPipeServerStream("TCLSoundbar-WpfPreview", PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
                 await pipe.WaitForConnectionAsync(lifetime.Token);
-                await Dispatcher.InvokeAsync(() => { if (window != null) WindowHost.Show(window); });
+                using var request = CancellationTokenSource.CreateLinkedTokenSource(lifetime.Token);
+                request.CancelAfter(TimeSpan.FromSeconds(2));
+                var command = new byte[1];
+                if (await pipe.ReadAsync(command, request.Token) != 1)
+                    continue;
+                if (command[0] == 2)
+                {
+                    await Dispatcher.InvokeAsync(ExitApp).Task.Unwrap();
+                    break;
+                }
+                if (command[0] == 1)
+                    await Dispatcher.InvokeAsync(() => { if (window != null) WindowHost.Show(window); });
             }
-            catch (OperationCanceledException) { break; }
+            catch (OperationCanceledException) { if (lifetime.IsCancellationRequested) break; }
+            catch (IOException) { }
         }
     }
     void OnSystemPreference(object sender, UserPreferenceChangedEventArgs e)

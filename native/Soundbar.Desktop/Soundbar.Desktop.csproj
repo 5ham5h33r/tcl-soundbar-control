@@ -7,10 +7,10 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <Version>1.1.0-preview.1</Version>
-    <Product>TCL Soundbar Control - WPF Preview</Product>
-    <Description>A native Windows preview of TCL S55H Soundbar Control.</Description>
-    <AssemblyName>TCL-Soundbar-WPF-Preview</AssemblyName>
+    <Version>1.1.0</Version>
+    <Product>TCL Soundbar Control</Product>
+    <Description>A native Windows controller for TCL S55H soundbars.</Description>
+    <AssemblyName>TCL-Soundbar-Control</AssemblyName>
     <ApplicationIcon>Resources/soundbar.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

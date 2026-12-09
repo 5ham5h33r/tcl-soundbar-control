@@ -121,3 +121,13 @@ The old porcelain/copper palette description above records the earlier pass. DES
 3. Edge cases: delayed writes preserve contrast and keyboard focus; unsuccessful window sizing reports the problem while keeping the page usable; saved placement survives launcher restarts and Compact stays within the current monitor's work area.
 4. Familiarity: Windows Settings supplies the neutral palette and blue state accent. Segmented selections glide; switch hover stays on its track. Physical Remote, Light/Dark/System, visible names, and confirmed values remain available.
 5. Low context/offline: Reset controls say which tone returns to zero, Demo never controls hardware, and window resizing needs no network. The connection/command transport remains unchanged.
+
+## Native stable release review
+
+1. **Where will users drop off?** The Windows download now opens its native controls directly. Browser installation, a localhost page, and browser permission prompts are removed from this path. Connect is the primary action; its small arrow keeps Select soundbar available for recovery.
+2. **Which assumptions need to stay explicit?** Audio pairing is separate from BLE control. Windows media sessions do not expose every player or browser tab. Startup and automatic reconnection remain opt-in. The app retains its preview preferences rather than forcing setup again.
+3. **Three edge cases.** A disconnect clears live controls and never replays old commands. A changed media session cannot open/control an unrelated player. Shorter screens scroll instead of clipping readable controls; selection motion respects the Windows animation preference. Both palettes and views are checked in the native suite.
+4. **Three familiar-app checks.** Windows Settings informs the neutral surfaces and blue accent. Spotify informs the single Now Playing activation target with separate playback actions. G-Helper informs the bottom-right compact window and persistent tray session. Native X/minimize, reopen, second-launch handoff, and explicit Exit now have packaged-process coverage as well as real-device checks.
+5. **Low context, no technical experience, or bad Wi-Fi?** Users run one self-contained EXE. Named recovery, icon labels/tooltips, keyboard access, and the settings/help dialogs remain available. Runtime assets, Bluetooth, and local media metadata work without Wi-Fi. Device discovery and the unsigned download remain the practical setup limits.
+
+The README now shows native Controls/Remote in both themes. Real-device close/reopen and reconnect results are recorded in [HARDWARE-TEST.md](HARDWARE-TEST.md). This remains an engineering/design review rather than a first-time-user study.

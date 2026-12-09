@@ -11,9 +11,6 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: '3.12'
       - uses: actions/setup-dotnet@26b0ec14cb23fa6904739307f278c14f94c95bf1 # v5
         with:
           dotnet-version: '10.0.x'
@@ -21,29 +18,32 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         run: |
+          [xml]$project = Get-Content native/Soundbar.Desktop/Soundbar.Desktop.csproj
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          if ($env:GITHUB_REF_NAME -ne "v$version") { throw 'Tag and app version must match.' }
-      - name: Install desktop test dependencies
-        run: python -m pip install --disable-pip-version-check -r desktop/requirements.txt
-      - run: python -m unittest discover -s desktop/tests -v
-      - name: Build Windows app
+          if ($env:GITHUB_REF_NAME -ne "v$version" -or $project.Project.PropertyGroup.Version -ne $version) { throw 'Tag, native app, and package versions must match.' }
+      - name: Build and verify standalone native app
         shell: pwsh
-        run: ./scripts/build-windows.ps1
-      - name: Smoke-test bundled runtime and local server
+        run: ./desktop/build-native.ps1
+      - name: Check single-instance startup and graceful exit
+        shell: pwsh
+        run: ./desktop/test-native-instance.ps1 -Executable ./dist/native/TCL-Soundbar-Control.exe
+      - name: Smoke-test the installed runtime and tray window
         shell: pwsh
         run: |
-          $app = Start-Process -FilePath './dist/TCL-Soundbar-Control.exe' -ArgumentList '--self-test --data-dir .runtime/exe-smoke' -WindowStyle Hidden -PassThru
-          if (-not $app.WaitForExit(60000)) { Stop-Process -Id $app.Id -Force; throw 'EXE smoke test timed out.' }
-          if ($app.ExitCode -ne 0) { throw "EXE smoke test failed: $($app.ExitCode)" }
-          $hash = (Get-FileHash -Algorithm SHA256 ./dist/TCL-Soundbar-Control.exe).Hash.ToLowerInvariant()
-          "$hash  TCL-Soundbar-Control.exe" | Set-Content -Encoding ascii ./dist/SHA256SUMS.txt
+          $report = Join-Path $PWD 'dist/native/smoke.json'
+          $app = Start-Process -FilePath './dist/native/TCL-Soundbar-Control.exe' -ArgumentList @('--start-hidden','--smoke','--report',('"'+$report+'"')) -WindowStyle Hidden -PassThru
+          if (-not $app.WaitForExit(60000)) { Stop-Process -Id $app.Id; throw 'Native runtime smoke test timed out.' }
+          if ($app.ExitCode -ne 0) { throw 'Native runtime smoke test failed.' }
+          $result = Get-Content -LiteralPath $report -Raw | ConvertFrom-Json
+          if (-not ($result.xHides -and $result.reopens -and $result.trayBranchCorrect -and $result.trayShows)) { throw 'Native window lifecycle smoke test failed.' }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-app
           path: |
-            dist/TCL-Soundbar-Control.exe
-            dist/THIRD-PARTY-NOTICES.txt
-            dist/SHA256SUMS.txt
+            dist/native/TCL-Soundbar-Control.exe
+            dist/native/THIRD-PARTY-NOTICES.txt
+            dist/native/SHA256SUMS.txt
+            dist/native/verification.json
           retention-days: 30
   verify-release:
     if: startsWith(github.ref, 'refs/tags/v')
@@ -66,11 +66,11 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - name: Download tested Windows artifact
+      - name: Download tested native Windows artifact
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh run download "$GITHUB_RUN_ID" --name windows-app --dir release
-      - name: Publish Windows download
+      - name: Publish stable Windows download
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" release/* --title "Soundbar Control ${GITHUB_REF_NAME}" --notes-file docs/RELEASE-NOTES.md --verify-tag

@@ -6,7 +6,7 @@ namespace Soundbar.Desktop;
 internal sealed partial class MainWindow : Window
 {
     readonly ControllerModel model;
-    readonly PreviewSettings settings;
+    readonly DesktopSettings settings;
     readonly MediaService media = new();
     readonly bool capture;
     readonly List<(Button button, string key, int value)> selections = [];
@@ -47,12 +47,12 @@ internal sealed partial class MainWindow : Window
     internal WindowState RestoreState { get; private set; } = WindowState.Normal;
     DateTime lastDeactivated = DateTime.MinValue;
     public bool RecentlyActive => DateTime.UtcNow - lastDeactivated < TimeSpan.FromMilliseconds(500);
-    public MainWindow(ControllerModel model, PreviewSettings settings, bool capture)
+    public MainWindow(ControllerModel model, DesktopSettings settings, bool capture)
     {
         this.model = model;
         this.settings = settings;
         this.capture = capture;
-        Title = "TCL S55H - WPF preview" + (model.Demo ? " (demo)" : model.Observe ? " (read only)" : "");
+        Title = "TCL S55H - Soundbar control" + (model.Demo ? " (demo)" : model.Observe ? " (read only)" : "");
         FontFamily = new FontFamily("Segoe UI Variable Text, Segoe UI");
         FontSize = 13;
         MinWidth = 370;
@@ -853,7 +853,7 @@ internal sealed partial class MainWindow : Window
         updating = true;
         errorText.Text = model.Error;
         errorText.Visibility = string.IsNullOrEmpty(model.Error) ? Visibility.Collapsed : Visibility.Visible;
-        Title = "TCL S55H - WPF preview" + (model.Demo ? " (demo)" : model.Observe ? " (read only)" : "");
+        Title = "TCL S55H - Soundbar control" + (model.Demo ? " (demo)" : model.Observe ? " (read only)" : "");
         bool realConnected = model.Connected && (!model.Demo || capture);
         var connectText = model.Demo && !capture ? "Connect" : model.Connected ? "Disconnect" : model.Status == "connecting" ? "Connecting..." : model.AutoReconnect && model.SavedId != null ? "Reconnect" : "Connect";
         var connectLabel = UI.Text(connectText, narrow ? 13 : 14);
@@ -913,9 +913,9 @@ internal sealed partial class MainWindow : Window
 
             button.SetResourceReference(Button.BorderBrushProperty, key == "profile" ? selected ? "Text" : "ButtonBorder" : selected ? "Accent" : "Surface");
             AutomationProperties.SetHelpText(button, selected ? "Selected" : model.IsPending(key) ? "Waiting for soundbar" : "");
-            foreach (var glyph in PreviewChecks.Descendants(button).OfType<Glyph>())
+            foreach (var glyph in NativeChecks.Descendants(button).OfType<Glyph>())
                 glyph.SetResourceReference(Glyph.InkProperty, key == "source" && selected ? "Accent" : key == "source" ? "Muted" : "Text");
-            foreach (var text in PreviewChecks.Descendants(button).OfType<TextBlock>())
+            foreach (var text in NativeChecks.Descendants(button).OfType<TextBlock>())
                 text.FontWeight = selected ? FontWeight.FromOpenTypeWeight(key == "source" ? 650 : 600) : FontWeights.Normal;
         }
         foreach (var (marker, buttons) in sourceMarkers)
@@ -1099,7 +1099,7 @@ internal sealed partial class MainWindow : Window
         else
         {
             foreach (var root in new Window[] { this }.Concat(OwnedWindows.Cast<Window>()))
-                foreach (var rail in PreviewChecks.Descendants(root).OfType<SliderRail>())
+                foreach (var rail in NativeChecks.Descendants(root).OfType<SliderRail>())
                     rail.InvalidateVisual();
             Update();
         }
@@ -1127,7 +1127,7 @@ internal sealed partial class MainWindow : Window
                 item.SetResourceReference(Button.BackgroundProperty, "Inset");
             options.Children.Add(item);
         }
-        var anchor = PreviewChecks.Descendants(this).OfType<Button>().First(x => AutomationProperties.GetName(x) == "Appearance");
+        var anchor = NativeChecks.Descendants(this).OfType<Button>().First(x => AutomationProperties.GetName(x) == "Appearance");
         OpenPopover(options, anchor, 196, true, "Appearance");
     }
     void OpenPopover(UIElement content, FrameworkElement anchor, double width, bool above, string name)
@@ -1152,7 +1152,7 @@ internal sealed partial class MainWindow : Window
         activePopup = new Popup { Child = border, AllowsTransparency = true, StaysOpen = true, PlacementTarget = anchor, Placement = above ? PlacementMode.Top : PlacementMode.Bottom, HorizontalOffset = anchor.ActualWidth - width, VerticalOffset = above ? -8 : 8 };
         var popup = activePopup;
         border.PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) { popup.IsOpen = false; anchor.Focus(); e.Handled = true; } };
-        popup.Opened += (_, _) => Dispatcher.BeginInvoke(() => PreviewChecks.Descendants(border).OfType<Button>().FirstOrDefault()?.Focus(), DispatcherPriority.Input);
+        popup.Opened += (_, _) => Dispatcher.BeginInvoke(() => NativeChecks.Descendants(border).OfType<Button>().FirstOrDefault()?.Focus(), DispatcherPriority.Input);
         popup.IsOpen = true;
     }
     public void ToggleCompact()

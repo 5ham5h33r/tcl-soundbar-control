@@ -4,7 +4,7 @@ namespace Soundbar.Desktop;
 
 internal sealed partial class MainWindow
 {
-    internal void OpenPreviewDialog(string name)
+    internal void OpenCaptureDialog(string name)
     {
         switch (name)
         {
@@ -24,7 +24,7 @@ internal sealed partial class MainWindow
                 Dialog("Choose input", SourceChoices(true));
                 break;
             default:
-                throw new ArgumentException("Unknown preview dialog.");
+                throw new ArgumentException("Unknown capture dialog.");
         }
     }
     void ConfirmAudioPairing()
@@ -111,7 +111,7 @@ internal sealed partial class MainWindow
                 Build();
                 Activate();
             }
-            Dispatcher.BeginInvoke(() => { if (priorName != null) PreviewChecks.Descendants(previousDialog ?? this).OfType<Control>().FirstOrDefault(x => AutomationProperties.GetName(x) == priorName)?.Focus(); }, DispatcherPriority.Loaded);
+            Dispatcher.BeginInvoke(() => { if (priorName != null) NativeChecks.Descendants(previousDialog ?? this).OfType<Control>().FirstOrDefault(x => AutomationProperties.GetName(x) == priorName)?.Focus(); }, DispatcherPriority.Loaded);
         };
         dialog.ShowDialog();
     }
