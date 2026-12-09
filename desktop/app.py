@@ -1,4 +1,4 @@
-"""Loopback launcher for the verified browser Bluetooth transport."""
+"""Windows tray host with native Bluetooth, local UI, and media controls."""
 import argparse
 import ctypes
 import hashlib
@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import unquote, urlsplit
 from urllib.request import urlopen
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 APP_ID = "tcl-s55h-control"
 PUBLIC = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent)) / "public"
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
@@ -24,9 +24,10 @@ CSP = ("default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port, window_layout=None, media=None):
+    def __init__(self, port, window_layout=None, media=None, bluetooth=None):
         self.window_layout = window_layout
         self.media = media
+        self.bluetooth = bluetooth
         self.window_token = secrets.token_urlsafe(32)
         super().__init__(("127.0.0.1", port), Handler)
 
@@ -62,7 +63,20 @@ class Handler(BaseHTTPRequestHandler):
                                 windowControls=bool(self.server.window_layout),
                                 windowToken=self.server.window_token if self.server.window_layout else None,
                                 mediaControls=bool(self.server.media and self.server.media.available),
-                                mediaToken=self.server.window_token if self.server.media else None))
+                                mediaToken=self.server.window_token if self.server.media else None,
+                                bluetoothControls=self.server.bluetooth is not None,
+                                bluetoothToken=self.server.window_token if self.server.bluetooth else None))
+            return
+        if path in ("/bluetooth-state", "/bluetooth-devices"):
+            if not self.local_request():
+                return
+            if not self.server.bluetooth:
+                self.send(501, dict(error="Native Windows Bluetooth is unavailable."))
+                return
+            try:
+                self.send(200, self.server.bluetooth.call("snapshot" if path == "/bluetooth-state" else "scan"))
+            except RuntimeError as error:
+                self.send(503, dict(error=str(error)))
             return
         if path == "/media-session":
             if not self.local_request():
@@ -100,6 +114,26 @@ class Handler(BaseHTTPRequestHandler):
         return valid
 
     def do_POST(self):
+        if self.path == "/bluetooth-command":
+            if not self.local_request(require_origin=True):
+                return
+            if not self.server.bluetooth:
+                self.send(501, dict(error="Native Windows Bluetooth is unavailable."))
+                return
+            try:
+                from desktop.native_bluetooth import validate_command
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 512 or self.headers.get("Content-Type", "").split(";")[0] != "application/json":
+                    raise ValueError("Use a valid Bluetooth command.")
+                action, values = validate_command(json.loads(self.rfile.read(length)))
+            except (ValueError, TypeError) as error:
+                self.send(400, dict(error=str(error)))
+                return
+            try:
+                self.send(200, self.server.bluetooth.call(action, **values))
+            except RuntimeError as error:
+                self.send(409, dict(error=str(error)))
+            return
         if self.path == "/media-command":
             if not self.local_request(require_origin=True):
                 return
@@ -391,12 +425,16 @@ def main():
                 def find_app_window():
                     return _find_app_window(args.data_dir)
                 from desktop.media import MediaBridge
-                server = Server(port, WindowLayout(args.data_dir, find_app_window), MediaBridge())
+                from desktop.native_bluetooth import NativeBluetooth, helper_path
+                bluetooth = NativeBluetooth(args.data_dir) if helper_path().is_file() else None
+                server = Server(port, WindowLayout(args.data_dir, find_app_window), MediaBridge(), bluetooth)
                 break
             except OSError:
                 continue
         if server is None:
             raise OSError("No local app port is available.")
+        if server.bluetooth:
+            threading.Thread(target=server.bluetooth.warm, daemon=True, name="Windows Bluetooth startup").start()
         _record_server(args.data_dir, server.server_port)
         worker = threading.Thread(target=server.serve_forever, daemon=True, name="Local web app")
         worker.start()
@@ -407,7 +445,15 @@ def main():
                 popup = make_tray_popup(server.server_port, args.data_dir)
         if args.self_test:
             from desktop.media import check_bindings
+            from desktop.native_bluetooth import helper_path
             check_bindings()
+            if getattr(sys, "frozen", False):
+                assert helper_path().is_file(), "Native Bluetooth component is missing."
+            if helper_path().is_file():
+                native_check = subprocess.run([str(helper_path()), "--self-test"], capture_output=True,
+                                              text=True, timeout=20,
+                                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                assert native_check.returncode == 0 and json.loads(native_check.stdout).get("ok") is True
             import pystray
             assert icon_image().size == (64, 64)
             assert existing_port(args.data_dir) == server.server_port
@@ -444,6 +490,8 @@ def main():
         if popup:
             popup.stop()
         if server:
+            if server.bluetooth:
+                server.bluetooth.close()
             if server.media:
                 server.media.close()
             server.shutdown()

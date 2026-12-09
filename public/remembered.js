@@ -1,5 +1,23 @@
 import { Soundbar } from './bluetooth.js';
 
+const missingCachedDevice = (error) =>
+  error?.name === 'NetworkError' && /Bluetooth Device is no longer in range\.?$/i.test(error.message);
+
+const transientSetupFailure = (error) =>
+  (error?.name === 'NetworkError' &&
+    /Connection attempt failed|GATT Server is disconnected|Connection failed for unknown reason|Unknown error when connecting/i.test(
+      error.message,
+    )) ||
+  error?.message === 'The soundbar disconnected during setup.';
+
+export function connectionMessage(error) {
+  return missingCachedDevice(error)
+    ? "Can't reach the soundbar's control connection. Bluetooth audio can still work."
+    : transientSetupFailure(error)
+      ? "Couldn't open the soundbar's control connection. Try Select soundbar."
+      : error.message;
+}
+
 // Reuse the verified transport. Only permission lookup and reconnect scheduling are added.
 export class RememberedSoundbar extends Soundbar {
   saved = null;
@@ -10,6 +28,7 @@ export class RememberedSoundbar extends Soundbar {
   retryDelay = 2000;
   attempt = 0;
   restoring = false;
+  setupAttempt = 0;
   connectionError = '';
   constructor() {
     super();
@@ -83,6 +102,7 @@ export class RememberedSoundbar extends Soundbar {
     clearTimeout(this.retryTimer);
     this.wanted = true;
     const attempt = ++this.attempt;
+    this.setupAttempt = attempt;
     try {
       let device;
       if (this.saved && this.remembers && !options.forcePicker) {
@@ -98,10 +118,39 @@ export class RememberedSoundbar extends Soundbar {
           this.emit('connection');
           throw new Error('Bluetooth permission was removed. Click Connect soundbar to choose it again.');
         }
-        await this.nearby(device);
+        // Background retries wait for an advertisement to avoid repeatedly probing an absent bar.
+        // An explicit Connect must try the permitted device even if scanning is not reporting it.
+        if (options.automatic) await this.nearby(device);
         if (attempt !== this.attempt || !this.wanted) return;
       }
-      await super.connect({ ...options, device });
+      let discoveryRefreshed = false;
+      for (let number = 1; ; number++) {
+        try {
+          await super.connect({ ...options, device });
+          break;
+        } catch (error) {
+          if (attempt !== this.attempt || !this.wanted) throw error;
+          // Reuse a device selected during the first attempt; never reopen its picker on retry.
+          device ||= this.device;
+          if (!device || options.automatic || number >= 3) throw error;
+          const refreshDiscovery =
+            missingCachedDevice(error) &&
+            !discoveryRefreshed &&
+            typeof device.watchAdvertisements === 'function';
+          if (!refreshDiscovery && !transientSetupFailure(error)) throw error;
+          this.log('error', error.name + ': ' + error.message);
+          this.setStatus('reconnecting');
+          if (refreshDiscovery) {
+            discoveryRefreshed = true;
+            this.log('info', 'Refreshing discovery for the saved control device before one retry.');
+            await this.nearby(device);
+          } else {
+            this.log('info', 'Retrying Windows control setup (' + (number + 1) + '/3).');
+            await this.waitToRetry(number * 1500);
+          }
+          if (attempt !== this.attempt || !this.wanted) return;
+        }
+      }
       this.retryDelay = 2000;
       this.pickerOnly = false;
       this.connectionError = '';
@@ -114,14 +163,33 @@ export class RememberedSoundbar extends Soundbar {
         this.saved = { id: this.device.id, name: this.device.name };
         this.persist();
       }
+      this.log('error', 'Connect: ' + error.name + ': ' + error.message);
       this.connectionError =
         error.name === 'NotFoundError'
           ? 'No device selected. Click Connect soundbar when you are ready.'
-          : error.message;
+          : connectionMessage(error);
       this.emit('connection');
-      this.schedule();
+      if (!this.auto && this.status === 'reconnecting') this.setStatus('disconnected');
       throw error;
+    } finally {
+      if (this.setupAttempt === attempt) {
+        this.setupAttempt = 0;
+        if (this.status !== 'connected') this.schedule();
+      }
     }
+  }
+  waitToRetry(milliseconds) {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.cancelWait = null;
+        resolve();
+      }, milliseconds);
+      this.cancelWait = () => {
+        clearTimeout(timer);
+        this.cancelWait = null;
+        reject(new DOMException('Connection cancelled.', 'AbortError'));
+      };
+    });
   }
   nearby(device) {
     if (typeof device.watchAdvertisements !== 'function') return Promise.resolve();
@@ -140,7 +208,10 @@ export class RememberedSoundbar extends Soundbar {
       };
       const received = () => finish();
       const timer = setTimeout(
-        () => finish(new Error('Soundbar not found yet. Keep it powered on and nearby.')),
+        () =>
+          finish(
+            new Error("Can't discover the soundbar's control connection. Bluetooth audio can still work."),
+          ),
         18000,
       );
       this.cancelScan = () => finish(new DOMException('Connection cancelled.', 'AbortError'));
@@ -172,7 +243,8 @@ export class RememberedSoundbar extends Soundbar {
   }
   schedule() {
     clearTimeout(this.retryTimer);
-    if (this.pickerOnly || !this.wanted || !this.auto || !this.saved || !this.remembers) return;
+    if (this.setupAttempt || this.pickerOnly || !this.wanted || !this.auto || !this.saved || !this.remembers)
+      return;
     this.setStatusForRetry();
     this.retryTimer = setTimeout(() => {
       this.retryDelay = Math.min(this.retryDelay * 2, 30000);
@@ -189,6 +261,8 @@ export class RememberedSoundbar extends Soundbar {
       this.restoring = false;
       ++this.attempt;
       this.cancelScan?.();
+      this.cancelWait?.();
+      this.setupAttempt = 0;
       clearTimeout(this.retryTimer);
       this.connectionError = '';
     }

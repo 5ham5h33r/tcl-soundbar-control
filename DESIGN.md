@@ -73,7 +73,7 @@ Feedback appears near the main controls and inside active control dialogs. Routi
 
 Visual work must not alter the Bluetooth transport, protocol, remembered-device behavior, connection functions, or command handlers. Keep those files unchanged in a presentation-only PR. Display bindings may read the same already-confirmed state as other readouts.
 
-- Manual selection remains the default and automatic reconnection remains optional.
+- Manual connection remains the default and automatic reconnection remains optional. Connect reuses an already saved, permitted device regardless of that preference. Choose soundbar explicitly opens the picker; first use or a missing permission still needs selection.
 - Choose soundbar must remain reachable during pending GATT setup or retries. Only the native chooser already being open or a stopped local host can disable it.
 - A write completing does not confirm a setting. Selected values follow reports.
 - Connection loss clears live values and disables controls. Never replay old setting changes after reconnecting.
@@ -193,3 +193,7 @@ Hide the panel when no track is available, in browser-only mode, in Demo, or whe
 The native compact window keeps its 821px width at 192 DPI. Height is now 1328px, only 24 DIPs taller than 0.9.0, giving roughly 398x629 CSS pixels at 200%. Maintain no-scroll fits in both themes and views at that content size and at supported laptop sizes, while allowing ordinary scrolling at high zoom, unusually short windows or for long errors. The right-click menu no longer repeats Hide controls; tray click and X/minimize already hide the window.
 
 The muted readout keeps Volume and adds a 14px muted-speaker glyph beside it; never append a second word into the narrow Input column. Pointer clicks suppress the retained focus outline, while keyboard navigation keeps the visible focus ring and current setting selections remain visible. Relative volume/track actions have no verifiable target value: never report a false missing-confirmation warning for them. Actual write failures and missing reports for tracked settings remain distinct.
+
+The Connect action has a narrow split-button dropdown for Select soundbar. Per the owner's requested desktop proportions, its arrow segment is 26px wide and at least 44px high; the primary action and menu item retain their larger targets. Keep this fallback available while Connect is pending, and only disable it when the native chooser is already open or the local host has stopped.
+
+Windows hardware control uses the native GATT backend. The page only renders controls and submits session-bound commands. Show connected state only after native report decoding supplies live source and volume. Keep the existing browser transport for browser-only mode. Native device selection is an in-app dialog; it must not open a browser permission picker. Closing/reloading the page must preserve the process-owned native session.

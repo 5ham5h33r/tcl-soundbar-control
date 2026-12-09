@@ -13,6 +13,7 @@
     <script type="module" src="/layout.js"></script>
     <script type="module" src="/app.js"></script>
     <script type="module" src="/selection.js"></script>
+    <script type="module" src="/connection-menu.js"></script>
     <script type="module" src="/media.js"></script>
   </head>
   <body>
@@ -327,11 +328,23 @@
               <svg aria-hidden="true"><use href="#i-compact" /></svg><span>Compact</span>
             </button>
           </div>
-          <button id="connect" class="primary-button">
-            <svg aria-hidden="true"><use href="#i-bluetooth" /></svg
-            ><span class="connect-label">Connect soundbar</span
-            ><span class="connect-short" aria-hidden="true">Connect</span>
-          </button>
+          <div class="connection-split">
+            <button id="connect" class="primary-button">
+              <svg aria-hidden="true"><use href="#i-bluetooth" /></svg
+              ><span class="connect-label">Connect soundbar</span
+              ><span class="connect-short" aria-hidden="true">Connect</span>
+            </button>
+            <button
+              id="connection-options"
+              class="connection-options"
+              popovertarget="connection-popover"
+              aria-haspopup="dialog"
+              aria-label="Connection options"
+              title="Select a soundbar"
+            >
+              <svg aria-hidden="true"><use href="#i-chevron" /></svg>
+            </button>
+          </div>
         </div>
       </header>
       <div class="connection-feedback">
@@ -866,6 +879,18 @@
     </div>
 
     <div
+      id="connection-popover"
+      class="connection-popover"
+      popover="auto"
+      role="dialog"
+      aria-label="Connection options"
+    >
+      <button id="select-soundbar">
+        <svg aria-hidden="true"><use href="#i-scan" /></svg><span>Select soundbar</span>
+      </button>
+    </div>
+
+    <div
       id="appearance-popover"
       class="appearance-popover"
       popover="auto"
@@ -886,6 +911,17 @@
         ><svg class="appearance-check" aria-hidden="true"><use href="#i-check" /></svg>
       </button>
     </div>
+
+    <dialog id="native-picker" aria-labelledby="native-picker-heading">
+      <form method="dialog" class="dialog-header">
+        <h2 id="native-picker-heading">Select soundbar</h2>
+        <button value="" aria-label="Close soundbar selection">
+          <svg aria-hidden="true"><use href="#i-close" /></svg>
+        </button>
+      </form>
+      <p id="native-scan-status" role="status">Searching for soundbar controls...</p>
+      <div id="native-device-list"></div>
+    </dialog>
 
     <dialog id="input-dialog" aria-labelledby="remote-input-heading">
       <div class="dialog-heading">
@@ -951,10 +987,10 @@
         sent over Bluetooth.
       </p>
       <p id="native-help" hidden>
-        Turn on Windows Bluetooth and your soundbar, then click Connect and pick
-        <code>tcl_...S55H...</code>. Automatic reconnection is optional in device details. If a connection is
-        stuck, open Device &amp; connection details and use Choose soundbar. Expanded view also shows Choose
-        soundbar next to Connect.
+        Turn on Windows Bluetooth and your soundbar, then click Connect. The Windows app remembers your
+        selected control device. Automatic reconnection is optional in device details. If a connection is
+        stuck, use the arrow beside Connect and select Select soundbar. Device &amp; connection details also
+        keeps Choose soundbar available. Expanded view also shows Choose soundbar next to Connect.
       </p>
       <p id="tray-help" hidden>
         To keep your connection, click the soundbar's wave icon in the Windows notification area to hide or
@@ -966,8 +1002,8 @@
         <code>tcl_...S55H...</code>.
       </p>
       <p>
-        If it does not appear, turn Bluetooth fully off on your phone and restart the soundbar. The phone app
-        may keep its control connection active.
+        If another controller is using the soundbar, disconnect it before trying again. TCL Home may keep a
+        background control connection after its screen closes. Audio pairing can stay connected.
       </p>
       <p>
         Bluetooth control is separate from audio pairing. You can control the soundbar while using HDMI,

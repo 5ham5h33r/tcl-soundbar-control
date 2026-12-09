@@ -1,14 +1,14 @@
 # TCL Soundbar Control
 
-A local remote for the **TCL S55H**. The Windows app opens a small tray window using Chrome or Edge and connects over Bluetooth LE through a familiar device picker. Automatic reconnection is optional. No TCL account or internet connection is needed to use it.
+A local remote for the **TCL S55H**. The Windows app uses a native Windows Bluetooth LE session and opens its controls in a small tray window. Chrome or Edge renders the interface; it does not own the Windows Bluetooth connection. Automatic reconnection is optional. No TCL account or internet connection is needed to use it.
 
 Source selection, volume, mute, power, playback, six sound modes, bass, treble, sound effects, and saved AI Sonic profile selection are implemented from static analysis of TCL Home 7.1.4. No TCL account is required for these controls.
 
-**Hardware status:** verified on the owner's S55H through Chrome: all five sources, volume steps, mute, all six presets, bass, treble, all four effects, and saved Sonic profile selection. State and firmware reads also work. Power/standby and media playback commands are implemented but not physically exercised. This is not a complete replacement for TCL Home: new room calibration and firmware updates still need the official app.
+**Hardware status:** the established protocol was verified on the owner's S55H through the earlier browser transport: all five sources, volume steps, mute, all six presets, bass, treble, all four effects, and saved Sonic profile selection. Native Windows state/version reads and reconnect/lifetime checks are verified separately in [hardware verification](docs/HARDWARE-TEST.md). Power/standby and media playback commands are implemented but not physically exercised. This is not a complete replacement for TCL Home: new room calibration and firmware updates still need the official app.
 
 ## Screenshots
 
-v1.0.0, using simulated soundbar state and sample Windows media data. The cover artwork is an original sample, and no private listening history is shown. Select an image to view it at full size.
+The current UI, using simulated soundbar state and sample Windows media data. The cover artwork is an original sample, and no private listening history is shown. Select an image to view it at full size.
 
 | Controls - Dark                                                                                                                                       | Controls - Light                                                                                                                                         |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -17,6 +17,8 @@ v1.0.0, using simulated soundbar state and sample Windows media data. The cover 
 | Remote view                                                                                                                                      | Compact view                                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | [<img src="docs/images/remote.png" alt="Remote view with the physical handset layout and current settings" width="280">](docs/images/remote.png) | [<img src="docs/images/compact.png" alt="Compact v1 controls with Windows Now Playing and Sound settings" width="280">](docs/images/compact.png) |
+
+The arrow beside Connect opens [Select soundbar](docs/images/select-soundbar.png) inside the Windows app.
 
 ## Views
 
@@ -36,20 +38,22 @@ Switch views without reconnecting. The selected view is remembered locally. The 
 ## Download and run on Windows
 
 1. Download **[TCL-Soundbar-Control.exe from the latest release](https://github.com/5ham5h33r/tcl-soundbar-control/releases/latest)**.
-2. Double-click it. The controls open above the bottom-right taskbar area in a small app window. The existing Chrome or Edge Bluetooth page runs inside it. No Node.js, npm, Python, or installer is required.
+2. Double-click it. The controls open above the bottom-right taskbar area in a small app window. Chrome or Edge renders the controls inside the native tray window. Bluetooth is handled by Windows through the bundled native component. No Node.js, npm, Python, or installer is required.
 3. Turn on Windows Bluetooth and the soundbar, then click **Connect soundbar** or **Choose soundbar**.
 
-Choose the S55H control device once in the Bluetooth picker. The app remembers that explicit choice in its own browser profile. Manual selection is the default each time you open the app. You can opt in to **Reconnect automatically** in device details. **Choose soundbar** always opens a fresh picker and cancels background attempts. If several S55H control devices appear, choose yours. Connection preferences and **Forget soundbar** are in **Device & connection details**.
+Select the S55H control device once in the app. Existing explicit device choices migrate from the previous Windows app automatically. The native Windows component remembers that choice locally. Manual connection is the default: click Connect to open the saved Windows control session without a picker. The app does not connect by itself unless you enable automatic reconnection. You can opt in to **Reconnect automatically** in device details. **Select soundbar** in the small arrow beside Connect opens the in-app soundbar selector and cancels background attempts. **Choose soundbar** in device details provides the same fallback. If several S55H control devices appear, choose yours. Connection preferences and **Forget soundbar** are in **Device & connection details**.
 
 A disconnected soundbar is retried with backoff only after you opt in to automatic reconnection. Old values clear and controls lock when the connection drops; reconnecting reads current values without replaying settings. Clicking **Disconnect** pauses reconnection until you click **Reconnect** or open the app again.
 
-The launcher puts a wave icon in the Windows notification area beside the clock (it may initially be under the **^** hidden-icons arrow). **Left-click once** to show or hide a small controls panel at the bottom-right of your primary screen, above the taskbar. The panel and Compact retain the G-Helper reference width with a shorter height: 821x1328 physical pixels at 200% scaling, adjusted for Windows scaling on the destination display and clamped to available screen space. Hiding keeps the same browser page and soundbar connection alive; clicking again restores it without reconnecting. Light, Dark, Controls, and Remote work in the panel.
+The launcher puts a wave icon in the Windows notification area beside the clock (it may initially be under the **^** hidden-icons arrow). **Left-click once** to show or hide a small controls panel at the bottom-right of your primary screen, above the taskbar. The panel and Compact retain the G-Helper reference width with a shorter height: 821x1328 physical pixels at 200% scaling, adjusted for Windows scaling on the destination display and clamped to available screen space. Hiding keeps the native soundbar connection alive; clicking again restores it without reconnecting. Light, Dark, Controls, and Remote work in the panel.
 
 Right-click the icon for **Open soundbar controls**, **Always on top**, **Run at Windows startup**, or **Exit**. **Always on top** keeps the controls above ordinary windows while visible. It is off by default, applies immediately without reconnecting, and is remembered across launches. X and tray hiding still hide the controls; Compact and Expand retain your choice. Startup is off by default. Check it to launch quietly in the tray when you sign in; uncheck it to remove the startup entry. It applies only to your Windows account and needs no administrator access. Keep the EXE in a permanent folder; if you move it, enable startup again from the new location. Starting in the tray does not open a Bluetooth connection until you open the controls. Exit closes the controls and stops the launcher. The window remains resizable and can be maximized when you want more space. Its **X** hides to the tray and keeps the existing Bluetooth session alive. A tray click brings a covered or minimized window forward on the first click; clicking while the panel is exposed hides it. Running the executable again reveals the existing controls at the bottom-right. Windows decides which tray icons are pinned beside the clock; drag the wave icon out of **^** to keep it visible.
 
 Windows 10/11 x64, Bluetooth LE, and Chrome or Edge are required. The executable is unsigned, so Windows may show an unfamiliar-publisher prompt. Releases include a SHA-256 checksum and dependency license notices. The repository is private; access is required to download its releases.
 
-If discovery fails, check that the soundbar is on and nearby. Disconnect other control pages or TCL Home if they are holding its control connection. Audio pairing can stay connected. Windows sometimes rejects an initial control connection; the app waits for a fresh advertisement and retries without reopening the picker. A fully powered-off bar may need to be woken.
+If discovery fails, check that the soundbar is on. Disconnect other controllers or TCL Home if they hold its control connection; audio pairing can stay connected. Connect uses a retained Windows GATT session, waits for live reports before enabling controls, and makes at most three setup attempts. Select soundbar lists nearby control devices and your saved device. Failed settings or playback commands are never retried or replayed on a later session. Automatic reconnect remains optional.
+
+The Windows app no longer uses Web Bluetooth for hardware control. Browser-only development mode retains the browser transport. The native backend passed the reconnect, cancellation, cold-start, and held-session checks in the [connection investigation](docs/CONNECTION-INVESTIGATION.md); those checks do not establish reliability for every adapter, firmware, input, or resume scenario.
 
 Bluetooth control is separate from audio pairing. Leave the bar on HDMI eARC, Optical, AUX, or any other input while controlling it. Starting audio pairing from device details may interrupt audio; the app asks first.
 
@@ -75,7 +79,7 @@ With Node.js 22 or newer installed:
 npm start
 ```
 
-Open [Soundbar Control](http://localhost:4173) in Chrome or Edge. Compact changes this tab's page layout; automatic window sizing requires the Windows app. This mode connects directly through the browser's Bluetooth picker. Optional remembered connections are provided by the Windows executable; this laptop's browser does not expose the permitted-device API needed for that behavior in a standalone web page.
+Open [Soundbar Control](http://localhost:4173) in Chrome or Edge. Compact changes this tab's page layout; automatic window sizing requires the Windows app. This mode connects directly through the browser's Bluetooth picker. Native Windows connections are provided by the executable; this laptop's browser does not expose the permitted-device API needed for that behavior in a standalone web page.
 
 Browser-only **Connection help** includes **Show all Bluetooth LE devices** for advanced discovery. Unnamed devices require a read-only product check before settings are enabled.
 
@@ -109,7 +113,7 @@ python -m pip install -r desktop/requirements.txt
 python -m unittest discover -s desktop/tests -v
 ```
 
-Build the Windows executable locally (Python 3.12 x64 required):
+Build the Windows executable locally (Python 3.12 x64 and the .NET 10 SDK required):
 
 ```powershell
 ./scripts/build-windows.ps1
@@ -126,10 +130,10 @@ Use feature branches, a pull request, passing CI, and a squash merge into main. 
 
 ## Privacy and independence
 
-The launcher serves app files only on 127.0.0.1. Its window-layout endpoint accepts only Compact/Auto and targets its own browser app window. Native media endpoints read the current Windows player and accept only previous/next/play/pause for an observed session. Private media reads require a per-launch token; commands and window resizing also require a same-origin request. It does not expose a Bluetooth control API over HTTP. All soundbar commands use the existing browser GATT transport.
+The launcher serves app files only on 127.0.0.1. Its window-layout endpoint accepts only Compact/Auto and targets its own browser app window. Native media endpoints read the current Windows player and accept only previous/next/play/pause for an observed session. Private media reads require a per-launch token; commands and window resizing also require a same-origin request. Native Bluetooth state and commands use private loopback endpoints protected by the app token; command requests additionally require the exact app origin. The native helper independently validates S55H packets and binds every write to the active connection session. The helper communicates with the launcher only over its owned stdin/stdout pipes.
 
-The launcher enables the browser's Bluetooth permission backend in a dedicated profile under `%LOCALAPPDATA%\TCLSoundbarControl\Chrome` (or `Edge`). This provides permitted-device lookup and advertisement watching without changing your normal browser profile or requiring browser-flag setup. The browser stores the Bluetooth grant; the app stores an opaque permitted-device ID, name, reconnect preference, view, density, and appearance locally. **Forget soundbar** clears the saved choice and revokes the browser grant when supported.
+The Windows process owns a self-contained .NET helper that opens a retained Windows GATT session, subscribes to notifications, and verifies source/volume reports. The UI talks to the launcher through authenticated loopback endpoints. Every command includes the current session ID, so an old queued command cannot affect a replacement connection. Closing or reloading the rendering page does not disconnect the soundbar; Exit releases the native session. Device choice and reconnect preference stay under `%LOCALAPPDATA%\TCLSoundbarControl\native-soundbar.json`. Forget soundbar clears that saved choice without removing Windows audio pairing.
 
-No TCL credentials, cloud requests, third-party scripts, analytics, or remote fonts are used by the running app. Connection logs remain in memory until you exit the app or explicitly close its browser page and are exported only on request. Diagnostics omit Bluetooth addresses and permission IDs.
+No TCL credentials, cloud requests, third-party scripts, analytics, or remote fonts are used by the running app. Windows connection logs remain in memory in the native helper until you exit the app and are exported only on request. Closing the rendering page preserves the connection and its logs. Diagnostics omit Bluetooth addresses and permission IDs.
 
 This independent project is not affiliated with TCL. APKs and app assets are not redistributed. Interface and protocol code was authored for this project. Selected Lucide SVG icons are redistributed under their ISC/MIT notices in [ICONS-LICENSE.txt](public/ICONS-LICENSE.txt).

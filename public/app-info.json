@@ -1,1 +1,4 @@
-{ "app": "tcl-soundbar-control", "version": "0.2.1" }
+{
+  "app": "tcl-soundbar-control",
+  "version": "1.1.0"
+}
