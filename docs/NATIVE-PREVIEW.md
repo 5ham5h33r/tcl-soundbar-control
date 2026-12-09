@@ -36,6 +36,8 @@ The existing interface is the visual reference: its Windows Settings palette, Se
 
 The direct controls, source/mode readout icons, six presets, tone resets, effects, saved profiles, physical remote arrangement, PC Now Playing, device selection, connection log export and audio-pairing confirmation are retained. Keyboard focus and Windows UI Automation expose the sliders, reported selections and switches. Empty profiles and unavailable playback commands stay unavailable. The LED key remains disabled because the verified protocol has no LED command. Calibration, firmware updates and account features still use TCL Home.
 
+Click anywhere in the Now Playing block to bring the observed player forward. Artwork, title, artist, and app name share one keyboard-accessible target. Browser playback opens a browser window; selecting an exact media tab is outside the Windows session API.
+
 ## Bluetooth boundary
 
 `Soundbar.Desktop.csproj` links `NativeController.cs` and `Protocol.cs` from `Soundbar.Native`; it does not fork or edit them. Calls run on the thread pool's MTA, outside WPF's STA. UI changes do not mark settings confirmed from a completed write. Commands carry their observed session ID and are not replayed after reconnecting. Slider drafts stay visible while dragging or waiting for a matching report.
@@ -44,7 +46,7 @@ The normal preview owns its native controller directly. The development-only `--
 
 ## Verification
 
-The 107 native checks cover protocol compatibility, accessible control actions, both views and themes, modal ownership, tone resets, profile availability, connection and appearance popovers, X/minimize/tray behavior and scroll-free reference layouts at 398 x 629, 380 x 640 and 1100 x 720 client DIPs. Captures are rendered from WPF code, not generated images. They contain sample soundbar/player data.
+The 128 native checks cover protocol compatibility, accessible control actions, both views and themes, modal ownership, tone resets, profile availability, connection and appearance popovers, X/minimize/tray behavior and scroll-free reference layouts at 398 x 629, 380 x 640 and 1100 x 720 client DIPs. Captures are rendered from WPF code, not generated images. They contain sample soundbar/player data.
 
 The shared Bluetooth engine already has the physical verification recorded in [CONNECTION-INVESTIGATION.md](CONNECTION-INVESTIGATION.md). Direct hardware writes from the WPF preview have not been exercised while the installed app owns the soundbar. A read-only native UI test preserves the installed controller's session ID. UI/fixture checks are not a claim of new physical-device verification.
 

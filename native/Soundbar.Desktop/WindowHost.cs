@@ -57,9 +57,10 @@ internal static class WindowHost
     [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int w, int h, uint flags);
     [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
     [DllImport("user32.dll")] static extern bool SetForegroundWindow(IntPtr hwnd);
-    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd,int command);
+    [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr hwnd, int command);
     [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr hwnd);
-    internal static bool NativeVisible(Window window)=>IsWindowVisible(new WindowInteropHelper(window).Handle);
+    [DllImport("user32.dll")] static extern bool IsIconic(IntPtr hwnd);
+    internal static bool NativeVisible(Window window) => IsWindowVisible(new WindowInteropHelper(window).Handle);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr hwnd, System.Text.StringBuilder text, int count);
     [DllImport("dwmapi.dll")] static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
     public static void ApplyTitleTheme(Window window)
@@ -121,7 +122,9 @@ internal static class WindowHost
         window.Show();
         // A hidden STARTUPINFO can suppress the first native ShowWindow call.
         // Reassert visibility after WPF has updated its managed Visibility state.
-        ShowWindow(new WindowInteropHelper(window).Handle,5);
+        var handle = new WindowInteropHelper(window).Handle;
+        ShowWindow(handle, IsIconic(handle) ? 9 : 5);
+        if (window.Compact) Dock(window);
         window.Activate();
         SetForegroundWindow(new WindowInteropHelper(window).Handle);
     }

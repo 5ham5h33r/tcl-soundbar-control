@@ -23,6 +23,34 @@ internal static class PreviewChecks
         await Idle(window);
         var selectedSource = Descendants(window).OfType<ReportedButton>().First(x => AutomationProperties.GetName(x) == "AUX input");
         Check(UIElementAutomationPeer.CreatePeerForElement(selectedSource)?.GetPattern(PatternInterface.Toggle) is IToggleProvider sourceToggle && sourceToggle.ToggleState == ToggleState.On, "Source selection accessibility follows reports");
+        var inputMarker = Descendants(window).OfType<Border>().Single(x => AutomationProperties.GetAutomationId(x) == "input-selection-marker");
+        var movement = (TranslateTransform)inputMarker.RenderTransform;
+        double before = movement.X;
+        await model.Set("source", 5);
+        await Idle(window);
+        Check(!SystemParameters.ClientAreaAnimation || movement.HasAnimatedProperties, "Reported input changes animate the shared underline");
+        await Task.Delay(230);
+        var bluetoothInput = Descendants(window).OfType<Button>().Single(x => AutomationProperties.GetName(x) == "Bluetooth input");
+        var markerParent = (Visual)VisualTreeHelper.GetParent(inputMarker);
+        var targetPoint = bluetoothInput.TranslatePoint(new Point((bluetoothInput.ActualWidth - 44) / 2, bluetoothInput.ActualHeight - 2), (UIElement)markerParent);
+        Check(Math.Abs(movement.X - targetPoint.X) < .1 && movement.X > before && Math.Abs(inputMarker.ActualWidth - 44) < .1, "Input underline settles under the reported selection");
+        await model.Set("source", 1);
+        await model.Set("source", 4);
+        await model.Set("source", 2);
+        await Idle(window);
+        await Task.Delay(230);
+        Check(Descendants(window).OfType<ReportedButton>().Single(x => x.Pressed && AutomationProperties.GetName(x).EndsWith(" input")).GetValue(AutomationProperties.NameProperty).Equals("Optical input"), "Rapid input changes finish on the last reported selection");
+        await model.Set("source", 4);
+        Check(MediaAppLauncher.MatchesDesktopProcess("Spotify.exe", "Spotify") && !MediaAppLauncher.MatchesDesktopProcess("Spotify.exe", "chrome"), "Desktop media activation matches the reported executable");
+        Check(MediaAppLauncher.MatchesDesktopProcess("Chrome.Profile1", "chrome") && !MediaAppLauncher.MatchesDesktopProcess("Chrome.Profile1", "msedge"), "Browser media activation respects its player");
+        Check(!MediaAppLauncher.MatchesDesktopProcess("SpotifyAB.SpotifyMusic_hash!Spotify", "Spotify"), "Store media activation requires the full package identity");
+        bool staleMediaRejected = false;
+        try
+        {
+            await new MediaService().OpenApp("stale-session");
+        }
+        catch (InvalidOperationException) { staleMediaRejected = true; }
+        Check(staleMediaRejected, "Stale media cannot open an unrelated app");
         var accessibleVolume = Descendants(window).OfType<AudioSlider>().First();
         ((IRangeValueProvider)UIElementAutomationPeer.CreatePeerForElement(accessibleVolume)!.GetPattern(PatternInterface.RangeValue)!).SetValue(26);
         Check(model.Value("volume") == 26, "Accessible slider actually changes the simulated device");
@@ -138,6 +166,11 @@ internal static class PreviewChecks
                     var layout = new MainWindow(model, new PreviewSettings { View = view, Theme = theme, Compact = size.Item1 < 740, Persist = false }, true) { WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, Width = size.Item1, Height = size.Item2, ShowInTaskbar = false, ShowActivated = false, Left = -20000, Top = -20000 };
                     layout.Show();
                     await Idle(layout);
+                    if (view == "Controls")
+                    {
+                        var playerButton = Descendants(layout).OfType<Button>().Single(x => AutomationProperties.GetName(x) == "Open Spotify");
+                        Check(playerButton.Focusable && playerButton.ActualHeight == 56 && playerButton.ActualWidth > 250 && UIElementAutomationPeer.CreatePeerForElement(playerButton)?.GetPattern(PatternInterface.Invoke) is IInvokeProvider, $"Entire media block is accessible: {theme}/{size.Item1}");
+                    }
                     var overflow = Descendants(layout).OfType<ScrollViewer>().Where(x => x.IsVisible).Select(x => x.ScrollableHeight).DefaultIfEmpty(0).Max();
                     Check(overflow < 1, $"No scroll: {view}/{theme}/{size.Item1}x{size.Item2} (overflow {overflow:0.0}; actual {layout.ActualWidth:0.0}x{layout.ActualHeight:0.0})");
                     geometry.Add(new
@@ -152,6 +185,30 @@ internal static class PreviewChecks
                 }
             }
         }
+        // Exercise the actual hover template with a real mouse-over in this isolated demo.
+        var oldCursor = System.Windows.Forms.Cursor.Position; var oldTopmost = window.Topmost; window.Topmost = true;
+        try
+        {
+            WindowHost.Show(window);
+            Click(window, "Controls view");
+            foreach (var palette in new[] { "Dark", "Light" })
+            {
+                window.ChangeTheme(palette);
+                await Idle(window);
+                foreach (var label in new[] { "Connect soundbar", "Connection options" })
+                {
+                    var button = Descendants(window).OfType<Button>().Single(x => AutomationProperties.GetName(x) == label);
+                    var point = button.PointToScreen(new Point(button.ActualWidth / 2, button.ActualHeight / 2));
+                    System.Windows.Forms.Cursor.Position = new System.Drawing.Point((int)point.X, (int)point.Y);
+                    await Task.Delay(100); Mouse.Synchronize();
+                    await Idle(window);
+                    var plate = (Border)button.Template.FindName("plate", button);
+                    Check(button.IsMouseOver && plate.Background is SolidColorBrush brush && brush.Color == Theme.Brush("AccentHover").Color, palette + " accent hover retains its blue background: " + label + $" (hover={button.IsMouseOver}; background={plate.Background}; expected={Theme.Brush("AccentHover")}; bounds={button.ActualWidth}x{button.ActualHeight}; point={point}; cursor={System.Windows.Forms.Cursor.Position}; nativeVisible={WindowHost.NativeVisible(window)}; over={Mouse.DirectlyOver?.GetType().Name})");
+                    Check(label != "Connect soundbar" || button.ToolTip == null, "Labeled Connect has no redundant tooltip: " + palette);
+                }
+            }
+        }
+        finally { System.Windows.Forms.Cursor.Position = oldCursor; window.Topmost = oldTopmost; }
         model.DemoDisconnect();
         await Idle(window);
         Check(!model.CanControl && model.Value("volume") == null && model.SourceName == "Not connected", "Disconnect clears reported values");
@@ -206,7 +263,7 @@ internal static class PreviewChecks
     {
         yield return root;
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        foreach (var child in Descendants(VisualTreeHelper.GetChild(root, i)))
-            yield return child;
+            foreach (var child in Descendants(VisualTreeHelper.GetChild(root, i)))
+                yield return child;
     }
 }

@@ -208,12 +208,21 @@ internal sealed class SelectionMarker
     readonly Border plate = UI.Surface(new Grid(), 6, "Selected", new Thickness(0));
     readonly TranslateTransform movement = new();
     readonly FrameworkElement container;
+    readonly bool underline;
     bool positioned;
     FrameworkElement? selected;
     Rect? lastBounds;
-    public SelectionMarker(Grid container, int columns, int rows = 1)
+    public SelectionMarker(Grid container, int columns, int rows = 1, bool underline = false)
     {
         this.container = container;
+        this.underline = underline;
+        if (underline)
+        {
+            plate.CornerRadius = new CornerRadius(1);
+            plate.SetResourceReference(Border.BackgroundProperty, "Text");
+            Panel.SetZIndex(canvas, 1);
+            AutomationProperties.SetAutomationId(plate, "input-selection-marker");
+        }
         plate.RenderTransform = movement;
         canvas.Children.Add(plate);
         Grid.SetColumnSpan(canvas, columns);
@@ -231,32 +240,37 @@ internal sealed class SelectionMarker
         }
         container.Dispatcher.BeginInvoke(() =>
         {
-            if (!target.IsVisible)
+            if (selected != target || !target.IsVisible)
                 return;
             var p = target.TranslatePoint(new Point(), canvas);
             plate.Visibility = Visibility.Visible;
-            var bounds = new Rect(p.X, p.Y, target.ActualWidth, target.ActualHeight);
+            if (underline)
+                p = new Point(p.X + (target.ActualWidth - 44) / 2, p.Y + target.ActualHeight - 2);
+            var bounds = new Rect(p.X, p.Y, underline ? 44 : target.ActualWidth, underline ? 2 : target.ActualHeight);
             if (lastBounds == bounds)
                 return;
             lastBounds = bounds;
-            plate.Width = target.ActualWidth;
-            plate.Height = target.ActualHeight;
+            plate.Width = bounds.Width;
+            plate.Height = bounds.Height;
             if (positioned && SystemParameters.ClientAreaAnimation)
             {
-                movement.BeginAnimation(TranslateTransform.XProperty, Slide(p.X));
-                movement.BeginAnimation(TranslateTransform.YProperty, Slide(p.Y));
+                movement.BeginAnimation(TranslateTransform.XProperty, Slide(movement.X, p.X));
+                movement.BeginAnimation(TranslateTransform.YProperty, Slide(movement.Y, p.Y));
             }
             else
             {
+                movement.BeginAnimation(TranslateTransform.XProperty, null);
+                movement.BeginAnimation(TranslateTransform.YProperty, null);
                 movement.X = p.X;
                 movement.Y = p.Y;
             }
             positioned = true;
         }, DispatcherPriority.Loaded);
     }
-    static DoubleAnimationUsingKeyFrames Slide(double value)
+    static DoubleAnimationUsingKeyFrames Slide(double start, double value)
     {
         var animation = new DoubleAnimationUsingKeyFrames();
+        animation.KeyFrames.Add(new LinearDoubleKeyFrame(start, KeyTime.FromTimeSpan(TimeSpan.Zero)));
         animation.KeyFrames.Add(new SplineDoubleKeyFrame(value, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(200)), new KeySpline(.2, 0, 0, 1)));
         return animation;
     }

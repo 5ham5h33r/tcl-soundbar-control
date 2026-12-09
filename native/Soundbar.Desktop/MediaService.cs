@@ -4,7 +4,7 @@ using System.Windows.Media.Imaging;
 
 namespace Soundbar.Desktop;
 
-internal sealed record MediaState(string Id, string App, string Title, string Artist, bool Playing, bool Previous, bool PlayPause, bool Next, BitmapSource? Artwork);
+internal sealed record MediaState(string Id, string App, string Title, string Artist, bool Playing, bool Previous, bool PlayPause, bool Next, BitmapSource? Artwork, string SourceAppId = "");
 internal sealed class MediaService
 {
     readonly SemaphoreSlim gate = new(1, 1);
@@ -72,7 +72,7 @@ internal sealed class MediaService
             }
             if (manager.GetCurrentSession() != current)
                 return null;
-            return new MediaState(sessionId, PlayerName(current.SourceAppUserModelId), metadata.Title[..Math.Min(512, metadata.Title.Length)], metadata.Artist[..Math.Min(256, metadata.Artist.Length)], info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing, controls.IsPreviousEnabled, info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing ? controls.IsPauseEnabled : controls.IsPlayEnabled, controls.IsNextEnabled, artwork);
+            return new MediaState(sessionId, PlayerName(current.SourceAppUserModelId), metadata.Title[..Math.Min(512, metadata.Title.Length)], metadata.Artist[..Math.Min(256, metadata.Artist.Length)], info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing, controls.IsPreviousEnabled, info.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing ? controls.IsPauseEnabled : controls.IsPlayEnabled, controls.IsNextEnabled, artwork, current.SourceAppUserModelId);
         }
         finally { gate.Release(); }
     });
@@ -107,6 +107,21 @@ internal sealed class MediaService
         }
         finally { gate.Release(); }
     });
+    public async Task OpenApp(string expectedId)
+    {
+        var sourceId = await Task.Run(async () =>
+        {
+            await gate.WaitAsync();
+            try
+            {
+                if (manager == null || session == null || expectedId != sessionId || manager.GetCurrentSession() != session)
+                    throw new InvalidOperationException("The media player changed. Click its current track to open it.");
+                return session.SourceAppUserModelId;
+            }
+            finally { gate.Release(); }
+        });
+        MediaAppLauncher.Open(sourceId);
+    }
     static string PlayerName(string id)
     {
         foreach (var (marker, name) in new[] { ("spotify", "Spotify"), ("chrome", "Chrome"), ("msedge", "Edge"), ("firefox", "Firefox"), ("vlc", "VLC"), ("zunemusic", "Media Player"), ("applemusic", "Apple Music"), ("itunes", "iTunes") })

@@ -228,8 +228,8 @@ internal sealed class ControllerModel : IAsyncDisposable
         if (oldSession != SessionId || !Connected)
             pending.Clear();
         foreach (var key in pending.Keys.ToArray())
-        if (Value(key) == pending[key].value)
-            pending.Remove(key);
+            if (Value(key) == pending[key].value)
+                pending.Remove(key);
         var changed = Status + SessionId + JsonSerializer.Serialize(State) + Error + AutoReconnect + pending.Count + snapshot.GetProperty("lastReport").GetRawText() + snapshot.GetProperty("logs").GetArrayLength();
         if (changed != fingerprint)
         {

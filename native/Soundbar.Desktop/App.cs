@@ -173,10 +173,10 @@ internal sealed class App : Application
             WindowHost.Show(window);
             await Task.Delay(150);
             bool reopens = window.IsVisible && WindowHost.NativeVisible(window);
-            bool foregroundAtClick=WindowHost.Foreground(window);
+            bool foregroundAtClick = WindowHost.Foreground(window);
             WindowHost.Toggle(window);
             bool trayHides = !window.IsVisible;
-            bool trayBranchCorrect=foregroundAtClick?trayHides:window.IsVisible;
+            bool trayBranchCorrect = foregroundAtClick ? trayHides : window.IsVisible;
             WindowHost.Toggle(window);
             bool trayShows = window.IsVisible;
             File.WriteAllText(Option("--report") ?? Path.Combine(directory, "smoke.json"), JsonSerializer.Serialize(new

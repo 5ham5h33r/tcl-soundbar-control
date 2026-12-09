@@ -25,6 +25,7 @@ internal static class Theme
             Application.Current.Resources[keys[i]] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(values[i]));
         Application.Current.Resources["TransparentBrush"] = Brushes.Transparent;
         Application.Current.Resources["Hover"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Dark ? "#353535" : "#eaeaea"));
+        Application.Current.Resources["AccentHover"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Dark ? "#55b8e6" : "#005eaf"));
         Application.Current.Resources["SwitchBorder"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Dark ? "#a0a0a0" : "#767676"));
         Application.Current.Resources["SwitchThumb"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Dark ? "#d6d6d6" : "#5f5f5f"));
         Application.Current.Resources["Readout"] = new SolidColorBrush((Color)ColorConverter.ConvertFromString(Dark ? "#202020" : "#f9f9f9"));
@@ -45,6 +46,7 @@ internal static class Theme
               <Trigger Property="Tag" Value="SplitArrow"><Setter TargetName="plate" Property="CornerRadius" Value="0,8,8,0"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="plate" Property="BorderBrush" Value="{DynamicResource Border}"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="plate" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
+              <MultiTrigger><MultiTrigger.Conditions><Condition Property="IsMouseOver" Value="True"/><Condition Property="Uid" Value="AccentAction"/></MultiTrigger.Conditions><Setter TargetName="plate" Property="Background" Value="{DynamicResource AccentHover}"/><Setter TargetName="plate" Property="BorderBrush" Value="{DynamicResource Accent}"/></MultiTrigger>
               <Trigger Property="Uid" Value="SelectedSource"><Setter TargetName="plate" Property="Background" Value="Transparent"/></Trigger>
               <Trigger Property="Uid" Value="SelectedMode"><Setter TargetName="plate" Property="Background" Value="Transparent"/></Trigger>
               <Trigger Property="Uid" Value="SelectedProfile"><Setter TargetName="plate" Property="Background" Value="{DynamicResource Selected}"/></Trigger>
@@ -59,6 +61,9 @@ internal static class Theme
         """);
         buttonStyle.Setters.Add(new Setter(Control.FocusVisualStyleProperty, focus));
         Application.Current.Resources[typeof(Button)] = buttonStyle;
+        Application.Current.Resources[typeof(ToolTip)] = XamlReader.Parse("""
+        <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ToolTip"><Setter Property="Foreground" Value="{DynamicResource Text}"/><Setter Property="Background" Value="{DynamicResource Surface}"/><Setter Property="BorderBrush" Value="{DynamicResource Border}"/><Setter Property="Padding" Value="8,5"/><Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip"><Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="5" Padding="{TemplateBinding Padding}"><ContentPresenter/></Border></ControlTemplate></Setter.Value></Setter></Style>
+        """);
         var switchStyle = new Style(typeof(Button), buttonStyle);
         switchStyle.Setters.Add(new Setter(Control.TemplateProperty, XamlReader.Parse("""
         <ControlTemplate xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="Button"><ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/></ControlTemplate>

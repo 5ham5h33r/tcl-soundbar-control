@@ -26,6 +26,7 @@ internal sealed partial class MainWindow : Window
     bool updating, dragging, narrow = true;
     string adjust = "volume";
     SelectionMarker? modeMarker;
+    readonly List<(SelectionMarker marker, List<(Button button, int value)> buttons)> sourceMarkers = [];
     string? lastView;
     Window? activeDialog;
     Popup? activePopup;
@@ -111,6 +112,7 @@ internal sealed partial class MainWindow : Window
         switches.Clear();
         refreshers.Clear();
         modeMarker = null;
+        sourceMarkers.Clear();
         shell = new Grid { Margin = narrow ? new Thickness(12, 6, 12, 6) : new Thickness(ActualWidth > 1100 ? 28 : 20, ActualHeight > 700 ? 16 : 8, ActualWidth > 1100 ? 28 : 20, 8) };
         if (Large)
             shell.Margin = new Thickness(28, 36, 28, 8);
@@ -152,24 +154,24 @@ internal sealed partial class MainWindow : Window
         var detailsButton = UI.Button("Device & connection details", "settings", SettingsDialog, narrow);
         detailsButton.In(footerGrid, 1);
         if (!narrow)
-        foreach (var button in new[] { helpButton, detailsButton })
-        {
-            button.Padding = new Thickness(0, 8, 0, 8);
-            button.Height = 44;
-            button.VerticalAlignment = VerticalAlignment.Center;
-            button.Margin = new Thickness(0, 0, 16, 0);
-            if (button.Content is StackPanel row)
+            foreach (var button in new[] { helpButton, detailsButton })
             {
-                foreach (var glyph in row.Children.OfType<Glyph>())
+                button.Padding = new Thickness(0, 8, 0, 8);
+                button.Height = 44;
+                button.VerticalAlignment = VerticalAlignment.Center;
+                button.Margin = new Thickness(0, 0, 16, 0);
+                if (button.Content is StackPanel row)
                 {
-                    glyph.Width = glyph.Height = 18;
-                    glyph.Ink = Theme.Brush("Muted");
-                    glyph.Margin = new Thickness(0, 0, 8, 0);
+                    foreach (var glyph in row.Children.OfType<Glyph>())
+                    {
+                        glyph.Width = glyph.Height = 18;
+                        glyph.Ink = Theme.Brush("Muted");
+                        glyph.Margin = new Thickness(0, 0, 8, 0);
+                    }
+                    foreach (var text in row.Children.OfType<TextBlock>())
+                        text.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
                 }
-                foreach (var text in row.Children.OfType<TextBlock>())
-                    text.SetResourceReference(TextBlock.ForegroundProperty, "Muted");
             }
-        }
         var appearance = UI.Button("Appearance", "appearance", Appearance, narrow);
         if (narrow)
             appearance.In(footerGrid, 3);
@@ -225,7 +227,7 @@ internal sealed partial class MainWindow : Window
             var button = UI.Button(label, icon, () => { settings.View = label; settings.Save(); Build(); });
             button.Padding = narrow ? new Thickness(6) : new Thickness(10, 8, 10, 8);
             button.BorderThickness = new Thickness(0);
-            button.Content = UI.Row(new Glyph(icon, narrow ? 18 : 22) { Margin = new Thickness(0, 0, narrow ? 5 : 8, 0) }, UI.Text(label, narrow ? 13 : 14));
+            button.Content = UI.Row(new Glyph(icon, narrow ? 16 : 22) { Margin = new Thickness(0, 0, narrow ? 6 : 8, 0) }, UI.Text(label, narrow ? 12 : 14));
             button.Width = narrow ? 83.234375 : 101.953125;
             button.Height = 44;
             button.Margin = label == "Controls" ? new Thickness(0, 0, 4, 0) : new Thickness(0);
@@ -243,8 +245,9 @@ internal sealed partial class MainWindow : Window
         tabs.SetResourceReference(Border.BorderBrushProperty, "Border");
         tabs.In(toolbar, narrow ? 0 : 1);
         expand = UI.Button(narrow && settings.Compact ? "Expand" : "Compact", settings.Compact ? "expand" : "compact", ToggleCompact, true);
-        expand.Width = narrow ? 44 : 100;
-        expand.Height = 44;
+        expand.Width = expand.MinWidth = narrow ? 36 : 100;
+        expand.Height = expand.MinHeight = narrow ? 36 : 44;
+        expand.VerticalAlignment = VerticalAlignment.Center;
         expand.Content = narrow ? new Glyph(settings.Compact ? "expand" : "compact", 20) : UI.Row(new Glyph("compact", 20) { Margin = new Thickness(0, 0, 8, 0) }, UI.Text("Compact", 13));
         expand.Margin = new Thickness(8, 0, narrow ? 8 : 16, 0);
         expand.SetResourceReference(Button.BorderBrushProperty, "Border");
@@ -306,9 +309,9 @@ internal sealed partial class MainWindow : Window
         var volumeLabel = UI.Row(UI.Tracked("VOLUME", 12, 1, "Muted", FontWeights.Medium));
         mutedGlyph = new ContentControl { Margin = new Thickness(6, 0, 0, 0) };
         volumeLabel.Children.Add(mutedGlyph);
-        volumeText = UI.Tracked("--", narrow ? 48 : 64, -3, "Accent", FontWeights.Normal);
+        volumeText = UI.Tracked("--", narrow ? 44 : 60, -3, "Accent", FontWeights.Normal);
         volumeText.FontFamily = new FontFamily("Bahnschrift");
-        volumeText.LineHeight = narrow ? 48 : 64;
+        volumeText.LineHeight = narrow ? 44 : 60;
         System.Windows.Documents.Typography.SetNumeralAlignment(volumeText, FontNumeralAlignment.Tabular);
         var maximum = UI.Text("/ 100", narrow ? 11 : 13, "Muted");
         maximum.Margin = new Thickness(narrow ? 4 : 6, 0, 0, narrow ? 6.8 : 8.8);
@@ -336,7 +339,7 @@ internal sealed partial class MainWindow : Window
         var input = UI.Stack(inputLabel, inputSource, inputMode);
         input.VerticalAlignment = VerticalAlignment.Center;
         input.In(readout, 2);
-        listening.Children.Add(UI.Surface(readout, 8, "Readout", narrow ? new Thickness(10, 6, 10, 6) : new Thickness(ActualWidth > 1100 ? 24 : 20, 16, ActualWidth > 1100 ? 24 : 20, 16)));
+        listening.Children.Add(UI.Surface(readout, 8, "Readout", narrow ? new Thickness(18, 6, 10, 6) : new Thickness(ActualWidth > 1100 ? 24 : 20, 16, ActualWidth > 1100 ? 24 : 20, 16)));
         var volumeRow = UI.Columns(-1, 1, -1);
         volumeRow.Margin = new Thickness(0, narrow ? 4 : 8, 0, 0);
         volumeRow.Height = 44;
@@ -429,6 +432,8 @@ internal sealed partial class MainWindow : Window
                 grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(inDialog ? 8 : narrow ? 4 : 8) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         }
+        var sourceButtons = new List<(Button button, int value)>();
+        sourceMarkers.Add((new SelectionMarker(grid, inDialog ? 5 : 9, inDialog ? 3 : 1, underline: true), sourceButtons));
         for (var i = 0; i < ControllerModel.Sources.Length; i++)
         {
             var source = ControllerModel.Sources[i];
@@ -442,11 +447,8 @@ internal sealed partial class MainWindow : Window
             var contents = new Grid();
             stack.VerticalAlignment = inDialog ? VerticalAlignment.Center : VerticalAlignment.Top;
             contents.Children.Add(stack);
-            var underline = new Border { Width = 44, Height = 2, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, -8), Visibility = Visibility.Collapsed };
-            underline.SetResourceReference(Border.BackgroundProperty, "Text");
-            contents.Children.Add(underline);
             b.Content = contents;
-            b.Tag = underline;
+            sourceButtons.Add((b, source.id));
             b.Padding = new Thickness(1, 5, 1, 6);
             b.MinHeight = inDialog ? 76 : narrow ? 72.375 : 68.59375;
             b.VerticalAlignment = VerticalAlignment.Stretch;
@@ -859,7 +861,8 @@ internal sealed partial class MainWindow : Window
         connectionGroup.Width = connectLabel.DesiredSize.Width + (narrow ? 64 : 86);
         connect.Content = UI.Row(new Glyph("bluetooth", narrow ? 20 : 22) { Margin = new Thickness(0, 0, narrow ? 4 : 8, 0) }, connectLabel);
         UI.Name(connect, connectText == "Connect" ? "Connect soundbar" : connectText);
-        connect.ToolTip = AutomationProperties.GetName(connect);
+        connect.ToolTip = null;
+        connect.Uid = connectionArrow.Uid = realConnected ? "" : "AccentAction";
         connect.IsEnabled = !model.Observe && model.Status != "connecting";
         connect.SetResourceReference(Button.BackgroundProperty, realConnected ? "Bg" : "Accent");
         connect.SetResourceReference(Button.BorderBrushProperty, realConnected ? "Border" : "Accent");
@@ -907,8 +910,7 @@ internal sealed partial class MainWindow : Window
             button.Uid = selected ? key == "source" ? "SelectedSource" : key == "eq" ? "SelectedMode" : "SelectedProfile" : "";
             button.SetResourceReference(Button.BackgroundProperty, key == "eq" ? "TransparentBrush" : selected && key != "source" ? "Selected" : "Surface");
             button.BorderThickness = key == "profile" ? new Thickness(1) : new Thickness(0);
-            if (key == "source" && button.Tag is Border underline)
-                underline.Visibility = selected ? Visibility.Visible : Visibility.Collapsed;
+
             button.SetResourceReference(Button.BorderBrushProperty, key == "profile" ? selected ? "Text" : "ButtonBorder" : selected ? "Accent" : "Surface");
             AutomationProperties.SetHelpText(button, selected ? "Selected" : model.IsPending(key) ? "Waiting for soundbar" : "");
             foreach (var glyph in PreviewChecks.Descendants(button).OfType<Glyph>())
@@ -916,6 +918,8 @@ internal sealed partial class MainWindow : Window
             foreach (var text in PreviewChecks.Descendants(button).OfType<TextBlock>())
                 text.FontWeight = selected ? FontWeight.FromOpenTypeWeight(key == "source" ? 650 : 600) : FontWeights.Normal;
         }
+        foreach (var (marker, buttons) in sourceMarkers)
+            marker.Select(buttons.FirstOrDefault(x => x.value == model.Value("source")).button);
         modeMarker?.Select(selections.FirstOrDefault(x => x.key == "eq" && x.value == model.Value("eq")).button);
         foreach (var (slider, output, key) in sliders)
         {
@@ -1014,7 +1018,31 @@ internal sealed partial class MainWindow : Window
         copy.VerticalAlignment = VerticalAlignment.Center;
         copy.Margin = new Thickness(0, 1, 0, -1);
         copy.In(grid, 1);
-        mediaPanel.Children.Add(grid);
+        var openPlayer = new Button
+        {
+            Content = grid,
+            Padding = new Thickness(0),
+            BorderThickness = new Thickness(0),
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            Height = 56,
+            ToolTip = "Open " + captured.App
+        };
+        UI.Name(openPlayer, "Open " + captured.App);
+        AutomationProperties.SetHelpText(openPlayer, "Open the app playing " + captured.Title + ".");
+        openPlayer.Click += async (_, _) =>
+        {
+            if (model.Demo)
+                return;
+            openPlayer.IsEnabled = false;
+            try
+            {
+                model.ClearError();
+                await media.OpenApp(captured.Id);
+            }
+            catch (Exception e) { model.SetError(e.Message); }
+            finally { openPlayer.IsEnabled = true; }
+        };
+        mediaPanel.Children.Add(openPlayer);
         UpdatePlayback();
     }
     async void Playback(string action)
@@ -1071,8 +1099,8 @@ internal sealed partial class MainWindow : Window
         else
         {
             foreach (var root in new Window[] { this }.Concat(OwnedWindows.Cast<Window>()))
-            foreach (var rail in PreviewChecks.Descendants(root).OfType<SliderRail>())
-                rail.InvalidateVisual();
+                foreach (var rail in PreviewChecks.Descendants(root).OfType<SliderRail>())
+                    rail.InvalidateVisual();
             Update();
         }
         WindowHost.ApplyTitleTheme(this);
